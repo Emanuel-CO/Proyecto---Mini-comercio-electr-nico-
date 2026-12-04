@@ -41,17 +41,20 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: CORS_ALLOWED_ORIGINS
-        value: https://mercado-trust-frontend.onrender.com,http://localhost:5173,http://localhost:3000
+        value: https://*.onrender.com,https://mercado-trust-frontend.onrender.com,http://localhost:5173,http://localhost:3000
 
   # Frontend Web (React + Vite Static Site)
   - type: web
     name: mercado-trust-frontend
     runtime: static
-    buildCommand: npm install --legacy-peer-deps && npm run build
+    buildCommand: npm install && npm run build
     staticPublishPath: dist
     envVars:
       - key: VITE_API_URL
-        value: https://mercado-trust-backend.onrender.com
+        fromService:
+          type: web
+          name: mercado-trust-backend
+          property: host
     routes:
       - type: rewrite
         source: /*
