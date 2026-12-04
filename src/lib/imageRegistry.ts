@@ -7,9 +7,12 @@ import lamparaEscritorioImg from '../assets/images/product_lampara_escritorio_17
 import kitSkincareImg from '../assets/images/product_kit_skincare_1794578226274.jpg';
 import mochilaWayuuImg from '../assets/images/product_mochila_wayuu_1794578226512.jpg';
 
-const API_BASE_URL = (
+const rawApiUrl = (
   import.meta.env.VITE_API_URL || 'http://localhost:8080'
 ).replace(/\/+$/, '');
+const API_BASE_URL = /^https?:\/\//i.test(rawApiUrl)
+  ? rawApiUrl
+  : `https://${rawApiUrl}`;
 
 export const HERO_IMAGE = heroImg;
 

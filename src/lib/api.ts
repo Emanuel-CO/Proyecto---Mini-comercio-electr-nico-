@@ -10,9 +10,12 @@ import type {
   User,
 } from '../types';
 
-export const API_BASE_URL = (
+const rawApiUrl = (
   import.meta.env.VITE_API_URL || 'http://localhost:8080'
 ).replace(/\/+$/, '');
+export const API_BASE_URL = /^https?:\/\//i.test(rawApiUrl)
+  ? rawApiUrl
+  : `https://${rawApiUrl}`;
 
 const TOKEN_KEY = 'mt_jwt_token';
 
