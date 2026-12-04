@@ -51,10 +51,7 @@ services:
     staticPublishPath: dist
     envVars:
       - key: VITE_API_URL
-        fromService:
-          type: web
-          name: mercado-trust-backend
-          property: host
+        value: https://mercado-trust-backend.onrender.com
     routes:
       - type: rewrite
         source: /*
