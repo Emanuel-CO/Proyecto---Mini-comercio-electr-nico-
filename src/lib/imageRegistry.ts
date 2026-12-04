@@ -7,8 +7,13 @@ import lamparaEscritorioImg from '../assets/images/product_lampara_escritorio_17
 import kitSkincareImg from '../assets/images/product_kit_skincare_1794578226274.jpg';
 import mochilaWayuuImg from '../assets/images/product_mochila_wayuu_1794578226512.jpg';
 
+const defaultApiUrl =
+  typeof window !== 'undefined' && window.location.hostname.endsWith('.onrender.com')
+    ? 'https://mercado-trust-backend.onrender.com'
+    : 'http://localhost:8080';
+
 const rawApiUrl = (
-  import.meta.env.VITE_API_URL || 'http://localhost:8080'
+  import.meta.env.VITE_API_URL || defaultApiUrl
 ).replace(/\/+$/, '');
 const API_BASE_URL = /^https?:\/\//i.test(rawApiUrl)
   ? rawApiUrl

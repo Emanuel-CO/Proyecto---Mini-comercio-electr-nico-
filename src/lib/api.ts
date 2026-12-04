@@ -10,8 +10,13 @@ import type {
   User,
 } from '../types';
 
+const defaultApiUrl =
+  typeof window !== 'undefined' && window.location.hostname.endsWith('.onrender.com')
+    ? 'https://mercado-trust-backend.onrender.com'
+    : 'http://localhost:8080';
+
 const rawApiUrl = (
-  import.meta.env.VITE_API_URL || 'http://localhost:8080'
+  import.meta.env.VITE_API_URL || defaultApiUrl
 ).replace(/\/+$/, '');
 export const API_BASE_URL = /^https?:\/\//i.test(rawApiUrl)
   ? rawApiUrl
