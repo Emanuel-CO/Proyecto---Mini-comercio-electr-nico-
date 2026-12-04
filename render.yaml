@@ -1,7 +1,7 @@
 databases:
   - name: mercado-trust-db
     databaseName: mini_comercio_electronico
-    user: postgres
+    user: mercadotrust_user
     plan: free
 
 services:
