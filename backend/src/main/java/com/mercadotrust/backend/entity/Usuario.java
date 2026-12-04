@@ -2,6 +2,7 @@ package com.mercadotrust.backend.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 
 @Entity
@@ -36,6 +37,14 @@ public class Usuario {
 
     @Column(nullable = false, length = 20)
     private String estado = "ACTIVO"; // ACTIVO, INACTIVO, SUSPENDIDO
+
+    @JsonIgnore
+    @Column(name = "reset_code", length = 10)
+    private String resetCode;
+
+    @JsonIgnore
+    @Column(name = "reset_code_expiry")
+    private LocalDateTime resetCodeExpiry;
 
     @Column(name = "created_at")
     private OffsetDateTime createdAt;
@@ -146,5 +155,21 @@ public class Usuario {
 
     public void setUpdatedAt(OffsetDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public String getResetCode() {
+        return resetCode;
+    }
+
+    public void setResetCode(String resetCode) {
+        this.resetCode = resetCode;
+    }
+
+    public LocalDateTime getResetCodeExpiry() {
+        return resetCodeExpiry;
+    }
+
+    public void setResetCodeExpiry(LocalDateTime resetCodeExpiry) {
+        this.resetCodeExpiry = resetCodeExpiry;
     }
 }

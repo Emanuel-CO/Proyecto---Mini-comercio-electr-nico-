@@ -236,6 +236,18 @@ export const api = {
     return { usuario: mapUser(raw) };
   },
 
+  forgotPassword: (email: string) =>
+    request<{ mensaje: string; demoCode: string }>('/api/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+
+  resetPassword: (email: string, code: string, newPassword: string) =>
+    request<{ mensaje: string }>('/api/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ email, code, newPassword }),
+    }),
+
   updateProfile: async (payload: {
     nombresCompletos: string;
     telefono: string;

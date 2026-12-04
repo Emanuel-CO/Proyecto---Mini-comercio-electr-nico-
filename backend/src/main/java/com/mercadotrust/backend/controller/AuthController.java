@@ -22,6 +22,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.SecureRandom;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -120,6 +122,67 @@ public class AuthController {
                     return ResponseEntity.ok(body);
                 })
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND).build());
+    }
+
+    @PostMapping("/forgot-password")
+    @Operation(summary = "Solicitar código de recuperación de contraseña (6 dígitos)")
+    public ResponseEntity<?> forgotPassword(@RequestBody Map<String, String> payload) {
+        String email = payload != null ? payload.get("email") : null;
+        if (email == null || email.trim().isEmpty()) {
+            throw new IllegalArgumentException("El correo electrónico es obligatorio.");
+        }
+
+        String normalizedEmail = email.trim().toLowerCase();
+        Usuario usuario = usuarioRepository.findByCorreo(normalizedEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe una cuenta registrada con ese correo."));
+
+        String code = String.format("%06d", new SecureRandom().nextInt(1_000_000));
+        usuario.setResetCode(code);
+        usuario.setResetCodeExpiry(LocalDateTime.now().plusMinutes(15));
+        usuarioRepository.save(usuario);
+
+        return ResponseEntity.ok(Map.of(
+                "mensaje", "Código de recuperación generado con éxito.",
+                "demoCode", code
+        ));
+    }
+
+    @PostMapping("/reset-password")
+    @Operation(summary = "Restablecer contraseña usando el código de verificación")
+    public ResponseEntity<?> resetPassword(@RequestBody Map<String, String> payload) {
+        String email = payload != null ? payload.get("email") : null;
+        String code = payload != null ? payload.get("code") : null;
+        String newPassword = payload != null ? payload.get("newPassword") : null;
+
+        if (email == null || email.trim().isEmpty()) {
+            throw new IllegalArgumentException("El correo electrónico es obligatorio.");
+        }
+        if (code == null || code.trim().isEmpty()) {
+            throw new IllegalArgumentException("El código de verificación es obligatorio.");
+        }
+        if (newPassword == null || newPassword.length() < 8) {
+            throw new IllegalArgumentException("La nueva contraseña debe tener al menos 8 caracteres.");
+        }
+
+        String normalizedEmail = email.trim().toLowerCase();
+        Usuario usuario = usuarioRepository.findByCorreo(normalizedEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("No existe una cuenta registrada con ese correo."));
+
+        if (usuario.getResetCode() == null || !usuario.getResetCode().equals(code.trim())) {
+            throw new IllegalArgumentException("El código de verificación es incorrecto.");
+        }
+        if (usuario.getResetCodeExpiry() == null || LocalDateTime.now().isAfter(usuario.getResetCodeExpiry())) {
+            throw new IllegalArgumentException("El código de verificación ha expirado. Solicita uno nuevo.");
+        }
+
+        usuario.setPasswordHash(passwordEncoder.encode(newPassword));
+        usuario.setResetCode(null);
+        usuario.setResetCodeExpiry(null);
+        usuarioRepository.save(usuario);
+
+        return ResponseEntity.ok(Map.of(
+                "mensaje", "Tu contraseña ha sido restablecida correctamente. Ya puedes iniciar sesión."
+        ));
     }
 
     private AuthResponse toAuthResponse(String token, Usuario u) {
