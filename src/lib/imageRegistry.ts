@@ -7,6 +7,10 @@ import lamparaEscritorioImg from '../assets/images/product_lampara_escritorio_17
 import kitSkincareImg from '../assets/images/product_kit_skincare_1794578226274.jpg';
 import mochilaWayuuImg from '../assets/images/product_mochila_wayuu_1794578226512.jpg';
 
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || 'http://localhost:8080'
+).replace(/\/+$/, '');
+
 export const HERO_IMAGE = heroImg;
 
 export const IMAGE_REGISTRY: Record<string, string> = {
@@ -32,5 +36,7 @@ export const GALLERY_PRESET_IMAGES = [
 
 export function resolveProductImage(url: string | undefined | null): string {
   if (!url) return '';
-  return IMAGE_REGISTRY[url] ?? url;
+  if (IMAGE_REGISTRY[url]) return IMAGE_REGISTRY[url];
+  if (url.startsWith('/uploads/')) return `${API_BASE_URL}${url}`;
+  return url;
 }

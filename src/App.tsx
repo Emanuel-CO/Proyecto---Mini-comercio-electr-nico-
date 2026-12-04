@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, AlertTriangle, X } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, Loader2, ShieldCheck, X } from 'lucide-react';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { AuthPanel } from './components/AuthModal';
 import { CartDrawer } from './components/CartDrawer';
@@ -9,7 +9,12 @@ import { Navbar, type ActiveRoute } from './components/Navbar';
 import { ProfileView } from './components/ProfileView';
 import { ReceiptView } from './components/ReceiptView';
 import { StorefrontView } from './components/StorefrontView';
-import { api, getStoredToken, setStoredToken } from './lib/api';
+import {
+  api,
+  getStoredToken,
+  setOnUnauthorized,
+  setStoredToken,
+} from './lib/api';
 import type {
   CartCalculation,
   CartItem,
@@ -35,6 +40,9 @@ function loadStoredCart(): CartItem[] {
 export default function App() {
   const [route, setRoute] = useState<ActiveRoute>('storefront');
   const [user, setUser] = useState<User | null>(null);
+  const [checkingAuth, setCheckingAuth] = useState<boolean>(() =>
+    Boolean(getStoredToken())
+  );
   const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | null>(null);
 
   // Catalog state
@@ -73,31 +81,54 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  // Global 401 session expiration handler
+  useEffect(() => {
+    setOnUnauthorized(() => {
+      setUser(null);
+      setActiveOrder(null);
+      setRoute((current) =>
+        current === 'admin' || current === 'orders' || current === 'profile' || current === 'receipt'
+          ? 'storefront'
+          : current
+      );
+      showToast('warning', 'Tu sesión expiró. Por favor inicia sesión nuevamente.');
+    });
+    return () => setOnUnauthorized(null);
+  }, [showToast]);
+
   // Restore session if JWT exists
   useEffect(() => {
     const token = getStoredToken();
-    if (!token) return;
+    if (!token) {
+      setCheckingAuth(false);
+      return;
+    }
     api
       .me()
       .then((res) => setUser(res.usuario))
       .catch(() => {
         setStoredToken(null);
         setUser(null);
+      })
+      .finally(() => {
+        setCheckingAuth(false);
       });
   }, []);
 
   // Load categories
   const loadCategories = useCallback(async () => {
+    if (!user) return;
     try {
       const res = await api.getPublicCategories();
       setCategories(res.categorias);
     } catch {
-      // ignore
+      // handled gracefully in catalog view
     }
-  }, []);
+  }, [user]);
 
   // Load products
   const loadProducts = useCallback(async () => {
+    if (!user) return;
     setLoadingCatalog(true);
     try {
       const res = await api.getPublicProducts({
@@ -107,11 +138,11 @@ export default function App() {
       });
       setProducts(res.productos);
     } catch {
-      // ignore
+      showToast('warning', 'No se pudo conectar con el servidor del catálogo.');
     } finally {
       setLoadingCatalog(false);
     }
-  }, [searchQuery, selectedCategoryId, sortBy]);
+  }, [user, searchQuery, selectedCategoryId, sortBy, showToast]);
 
   useEffect(() => {
     loadCategories();
@@ -145,7 +176,7 @@ export default function App() {
       const calc = await api.calculateCart(items);
       setCartCalc(calc);
     } catch {
-      // ignore
+      // keep previous calculation if offline momentarily
     } finally {
       setLoadingCart(false);
     }
@@ -235,16 +266,16 @@ export default function App() {
   const handleAuthSuccess = (loggedUser: User) => {
     setUser(loggedUser);
     setAuthModalMode(null);
-    if (loggedUser.rol === 'ADMIN' && route !== 'checkout') {
-      setRoute('admin');
-    }
+    setRoute('storefront');
     showToast('success', `Bienvenido, ${loggedUser.nombresCompletos}.`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleLogout = () => {
     setStoredToken(null);
     setUser(null);
     setActiveOrder(null);
+    setCartOpen(false);
     setRoute('storefront');
     showToast('success', 'Sesión cerrada de forma segura.');
   };
@@ -271,8 +302,82 @@ export default function App() {
 
   const totalCartUnits = cart.reduce((acc, item) => acc + item.cantidad, 0);
 
+  const toastElement = toast ? (
+    <div
+      role="status"
+      aria-live="polite"
+      className={`no-print fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 z-50 sm:max-w-sm px-4 py-3 rounded-xl border shadow-lg flex items-center gap-2.5 text-sm font-semibold ${
+        toast.type === 'success'
+          ? 'bg-[#0F172A] text-white border-[#1E293B]'
+          : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
+      }`}
+    >
+      {toast.type === 'success' ? (
+        <CheckCircle2 className="w-4 h-4 text-[#68DBA9] shrink-0" aria-hidden="true" />
+      ) : (
+        <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0" aria-hidden="true" />
+      )}
+      <span className="flex-1 min-w-0">{toast.message}</span>
+      <button
+        type="button"
+        onClick={() => setToast(null)}
+        aria-label="Cerrar aviso"
+        className="min-w-[36px] min-h-[36px] flex items-center justify-center opacity-70 hover:opacity-100 cursor-pointer"
+      >
+        <X className="w-4 h-4" aria-hidden="true" />
+      </button>
+    </div>
+  ) : null;
+
+  if (checkingAuth) {
+    return (
+      <div className="min-h-dvh flex flex-col items-center justify-center bg-[#f2f4f5] text-[#332f2d] p-4">
+        <Loader2 className="w-8 h-8 animate-spin text-[#5433eb] mb-3" aria-hidden="true" />
+        <p className="text-sm font-semibold text-[#64748B]">Verificando sesión...</p>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="min-h-dvh flex flex-col bg-[#f2f4f5] text-[#332f2d]">
+        {toastElement}
+        <main className="flex-1 flex flex-col items-center justify-center px-4 py-8 sm:py-12">
+          <div className="w-full max-w-md space-y-6">
+            <div className="text-center space-y-2">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#ebebeb] text-xs font-semibold text-[#059669] shadow-xs">
+                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Comercio Local Verificado en Colombia</span>
+              </div>
+              <h1 className="text-3xl font-black tracking-tight text-[#000000]">
+                Mercado Trust
+              </h1>
+              <p className="text-sm text-[#64748B]">
+                Inicia sesión o crea una cuenta para explorar el catálogo y realizar tus compras.
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 sm:p-6 shadow-xl">
+              <AuthPanel
+                embedded
+                initialMode="login"
+                onSuccess={handleAuthSuccess}
+              />
+            </div>
+          </div>
+        </main>
+        <footer className="border-t border-[#ebebeb] bg-white">
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#787574] text-center sm:text-left">
+            <span>© {new Date().getFullYear()} Mercado Trust · Comercio Local Transaccional en Colombia</span>
+            <span>Precios en Pesos Colombianos (COP) · Ley 1581 de 2012</span>
+          </div>
+        </footer>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#f2f4f5] text-[#332f2d]">
+    <div className="min-h-dvh flex flex-col bg-[#f2f4f5] text-[#332f2d]">
       <Navbar
         route={route}
         user={user}
@@ -284,33 +389,9 @@ export default function App() {
       />
 
       {/* Toast flotante */}
-      {toast && (
-        <div
-          role="status"
-          className={`no-print fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl border shadow-lg flex items-center gap-2.5 text-sm font-semibold ${
-            toast.type === 'success'
-              ? 'bg-[#0F172A] text-white border-[#1E293B]'
-              : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
-          }`}
-        >
-          {toast.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-[#68DBA9] shrink-0" />
-          ) : (
-            <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0" />
-          )}
-          <span className="flex-1">{toast.message}</span>
-          <button
-            type="button"
-            onClick={() => setToast(null)}
-            aria-label="Cerrar aviso"
-            className="opacity-70 hover:opacity-100 cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
+      {toastElement}
 
-      <div className="flex-1">
+      <div className="flex-1 min-w-0">
         {route === 'storefront' && (
           <StorefrontView
             products={products}
@@ -382,7 +463,7 @@ export default function App() {
       </div>
 
       <footer className="no-print border-t border-[#ebebeb] bg-white mt-14">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#787574]">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#787574] text-center sm:text-left">
           <span>
             © {new Date().getFullYear()} Mercado Trust · Comercio Local Transaccional en Colombia
           </span>

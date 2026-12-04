@@ -44,6 +44,12 @@ export const ORDER_STATUS_META: Record<
     text: 'text-[#1E40AF]',
     border: 'border-[#BFDBFE]',
   },
+  EN_PREPARACION: {
+    label: 'En preparación',
+    bg: 'bg-[#F3E8FF]',
+    text: 'text-[#6B21A8]',
+    border: 'border-[#E9D5FF]',
+  },
   ENVIADO: {
     label: 'Enviado',
     bg: 'bg-[#E0E7FF]',
@@ -66,6 +72,6 @@ export const ORDER_STATUS_META: Record<
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   CONTRAENTREGA: 'Pago Contraentrega (Efectivo / Datáfono)',
-  TRANSFERENCIA_NEQUI_PSE: 'Transferencia Nequi / PSE',
-  TARJETA_DEMO: 'Tarjeta Crédito o Débito (Demo)',
+  TRANSFERENCIA_NEQUI: 'Transferencia Nequi / PSE',
+  TARJETA_CREDITO_DEMO: 'Tarjeta Crédito o Débito (Demo)',
 };

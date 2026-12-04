@@ -1,19 +1,20 @@
 export type UserRole = 'ADMIN' | 'CLIENTE';
-export type AccountStatus = 'ACTIVO' | 'INACTIVO';
+export type AccountStatus = 'ACTIVO' | 'INACTIVO' | 'SUSPENDIDO';
 export type CategoryStatus = 'ACTIVA' | 'INACTIVA';
-export type ProductStatus = 'ACTIVO' | 'INACTIVO';
+export type ProductStatus = 'ACTIVO' | 'INACTIVO' | 'AGOTADO';
 
 export type OrderStatus =
   | 'PENDIENTE'
   | 'PAGADO'
+  | 'EN_PREPARACION'
   | 'ENVIADO'
   | 'ENTREGADO'
   | 'CANCELADO';
 
 export type PaymentMethod =
   | 'CONTRAENTREGA'
-  | 'TRANSFERENCIA_NEQUI_PSE'
-  | 'TARJETA_DEMO';
+  | 'TRANSFERENCIA_NEQUI'
+  | 'TARJETA_CREDITO_DEMO';
 
 export interface User {
   id: number;

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useId, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   AlertTriangle,
   BarChart3,
@@ -43,6 +43,7 @@ export function AdminDashboardView({
   onCatalogMutated,
 }: AdminDashboardViewProps) {
   const [tab, setTab] = useState<AdminTab>('kpis');
+  const uid = useId();
 
   // KPIs state
   const now = new Date();
@@ -76,8 +77,9 @@ export function AdminDashboardView({
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
 
-  // Shared feedback
+  // Shared feedback & modal error
   const [error, setError] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   // Product Form state
@@ -96,6 +98,18 @@ export function AdminDashboardView({
   const [cNombre, setCNombre] = useState('');
   const [cDescripcion, setCDescripcion] = useState('');
   const [cEstado, setCEstado] = useState<'ACTIVA' | 'INACTIVA'>('ACTIVA');
+
+  useEffect(() => {
+    if (!productModalOpen && !categoryModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setProductModalOpen(false);
+        setCategoryModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [productModalOpen, categoryModalOpen]);
 
   const loadKpis = async () => {
     setLoadingKpis(true);
@@ -177,7 +191,7 @@ export function AdminDashboardView({
   };
 
   const openProductModal = (prod?: Product) => {
-    setError(null);
+    setModalError(null);
     if (prod) {
       setEditingProduct(prod);
       setPSku(prod.sku);
@@ -187,7 +201,7 @@ export function AdminDashboardView({
       setPStock(String(prod.stock));
       setPDescripcion(prod.descripcion);
       setPImagenUrl(prod.imagenUrl);
-      setPEstado(prod.estado);
+      setPEstado(prod.estado === 'INACTIVO' ? 'INACTIVO' : 'ACTIVO');
     } else {
       setEditingProduct(null);
       setPSku('');
@@ -206,11 +220,11 @@ export function AdminDashboardView({
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 2 * 1024 * 1024) {
-      setError('La imagen supera el límite máximo de 2 MB.');
+      setModalError('La imagen supera el límite máximo de 2 MB.');
       return;
     }
     setUploadingImg(true);
-    setError(null);
+    setModalError(null);
     try {
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
@@ -221,7 +235,7 @@ export function AdminDashboardView({
       const res = await api.adminUploadImage(file.name, dataUrl);
       setPImagenUrl(res.imagenUrl);
     } catch (err) {
-      setError(
+      setModalError(
         err instanceof ApiError ? err.message : 'No se pudo subir la imagen.'
       );
     } finally {
@@ -231,16 +245,36 @@ export function AdminDashboardView({
 
   const handleSaveProduct = async (e: FormEvent) => {
     e.preventDefault();
+    setModalError(null);
+
+    if (!pSku.trim()) {
+      setModalError('El código SKU es obligatorio.');
+      return;
+    }
+    if (pNombre.trim().length < 2) {
+      setModalError('El nombre del producto es obligatorio.');
+      return;
+    }
+    const numPrecio = Number(pPrecio);
+    const numStock = Number(pStock);
+    if (!Number.isFinite(numPrecio) || numPrecio <= 0) {
+      setModalError('El precio en COP debe ser mayor a 0.');
+      return;
+    }
+    if (!Number.isFinite(numStock) || numStock < 0) {
+      setModalError('El stock disponible no puede ser negativo.');
+      return;
+    }
+
     setSavingForm(true);
-    setError(null);
     try {
       const payload = {
         categoriaId: Number(pCategoriaId),
         sku: pSku.trim().toUpperCase(),
         nombre: pNombre.trim(),
         descripcion: pDescripcion.trim(),
-        precio: Number(pPrecio),
-        stock: Number(pStock),
+        precio: numPrecio,
+        stock: Math.floor(numStock),
         imagenUrl: pImagenUrl,
         estado: pEstado,
       };
@@ -256,7 +290,7 @@ export function AdminDashboardView({
       loadKpis();
       onCatalogMutated();
     } catch (err) {
-      setError(
+      setModalError(
         err instanceof ApiError ? err.message : 'Error al guardar el producto.'
       );
     } finally {
@@ -265,7 +299,7 @@ export function AdminDashboardView({
   };
 
   const openCategoryModal = (cat?: Category) => {
-    setError(null);
+    setModalError(null);
     if (cat) {
       setEditingCategory(cat);
       setCNombre(cat.nombre);
@@ -282,8 +316,12 @@ export function AdminDashboardView({
 
   const handleSaveCategory = async (e: FormEvent) => {
     e.preventDefault();
+    setModalError(null);
+    if (!cNombre.trim()) {
+      setModalError('El nombre de la categoría es obligatorio.');
+      return;
+    }
     setSavingForm(true);
-    setError(null);
     try {
       const payload = {
         nombre: cNombre.trim(),
@@ -301,7 +339,7 @@ export function AdminDashboardView({
       await loadProductsAndCategories();
       onCatalogMutated();
     } catch (err) {
-      setError(
+      setModalError(
         err instanceof ApiError ? err.message : 'Error al guardar la categoría.'
       );
     } finally {
@@ -371,11 +409,11 @@ export function AdminDashboardView({
   ];
 
   return (
-    <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-8 flex flex-col lg:flex-row gap-8">
-      {/* Sidebar persistente 260px en escritorio */}
+    <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-6 sm:py-8 flex flex-col lg:flex-row gap-6 lg:gap-8">
+      {/* Sidebar persistente 260px en escritorio, barra scrollable en móvil */}
       <aside className="no-print lg:w-[260px] shrink-0">
-        <div className="bg-white border border-[#E2E8F0] rounded-xl p-3 space-y-1 lg:sticky lg:top-24">
-          <div className="px-3 py-2 mb-1">
+        <div className="bg-white border border-[#E2E8F0] rounded-xl p-2 sm:p-3 flex lg:flex-col gap-1 overflow-x-auto lg:sticky lg:top-24">
+          <div className="hidden lg:block px-3 py-2 mb-1">
             <span className="text-xs font-semibold text-[#64748B]">
               Backoffice Administrativo
             </span>
@@ -392,14 +430,14 @@ export function AdminDashboardView({
                   setError(null);
                   setFeedback(null);
                 }}
-                className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                className={`min-h-[44px] lg:w-full flex items-center gap-2.5 sm:gap-3 px-3.5 py-2.5 rounded-lg text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   active
                     ? 'bg-[#0F172A] text-white'
                     : 'text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
-                <span className="truncate">{item.label}</span>
+                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{item.label}</span>
               </button>
             );
           })}
@@ -409,7 +447,10 @@ export function AdminDashboardView({
       {/* Área principal */}
       <main className="flex-1 min-w-0 space-y-6">
         {feedback && (
-          <div className="no-print px-4 py-3 rounded-lg bg-[#D1FAE5] border border-[#A7F3D0] text-[#065F46] text-sm font-medium">
+          <div
+            role="status"
+            className="no-print px-4 py-3 rounded-lg bg-[#D1FAE5] border border-[#A7F3D0] text-[#065F46] text-sm font-medium"
+          >
             {feedback}
           </div>
         )}
@@ -436,13 +477,13 @@ export function AdminDashboardView({
                 </p>
               </div>
 
-              <div className="no-print flex flex-wrap items-center gap-2.5">
+              <div className="no-print flex flex-wrap items-center gap-2">
                 <input
                   type="date"
                   value={desde}
                   onChange={(e) => setDesde(e.target.value)}
                   aria-label="Fecha inicial"
-                  className="h-10 px-3 rounded-lg border border-[#CBD5E1] bg-white text-xs font-medium text-[#0F172A]"
+                  className="min-h-[44px] px-3 rounded-lg border border-[#CBD5E1] bg-white text-xs font-medium text-[#0F172A] flex-1 sm:flex-none"
                 />
                 <span className="text-xs text-[#64748B]">a</span>
                 <input
@@ -450,22 +491,22 @@ export function AdminDashboardView({
                   value={hasta}
                   onChange={(e) => setHasta(e.target.value)}
                   aria-label="Fecha final"
-                  className="h-10 px-3 rounded-lg border border-[#CBD5E1] bg-white text-xs font-medium text-[#0F172A]"
+                  className="min-h-[44px] px-3 rounded-lg border border-[#CBD5E1] bg-white text-xs font-medium text-[#0F172A] flex-1 sm:flex-none"
                 />
                 <button
                   type="button"
                   onClick={handleExportCSV}
-                  className="h-11 px-4 rounded-xl border border-[#ebebeb] bg-white hover:bg-[#f2f4f5] text-sm font-bold text-[#332f2d] inline-flex items-center gap-2 cursor-pointer shadow-xs transition-all"
+                  className="min-h-[44px] px-4 rounded-xl border border-[#ebebeb] bg-white hover:bg-[#f2f4f5] text-sm font-bold text-[#332f2d] inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs transition-all"
                 >
-                  <Download className="w-4 h-4" />
+                  <Download className="w-4 h-4" aria-hidden="true" />
                   CSV
                 </button>
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="h-11 px-4 rounded-xl bg-[#5433eb] hover:bg-[#4524db] text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer shadow-md hover:shadow-lg transition-all"
+                  className="min-h-[44px] px-4 rounded-xl bg-[#5433eb] hover:bg-[#4524db] text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-md hover:shadow-lg transition-all flex-1 sm:flex-none"
                 >
-                  <Printer className="w-4 h-4" />
+                  <Printer className="w-4 h-4" aria-hidden="true" />
                   Imprimir reporte
                 </button>
               </div>
@@ -504,7 +545,7 @@ export function AdminDashboardView({
                       {kpis.totalPedidosValidos}
                     </span>
                     <span className="block text-xs font-medium text-[#64748B] mt-2">
-                      Canceladas: {kpis.pedidosPorEstado.CANCELADO}
+                      Canceladas: {kpis.pedidosPorEstado.CANCELADO ?? 0}
                     </span>
                   </div>
 
@@ -544,7 +585,7 @@ export function AdminDashboardView({
                   <h2 className="text-sm font-bold text-[#0F172A] mb-4">
                     Distribución de pedidos por estado
                   </h2>
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                     {(Object.keys(ORDER_STATUS_META) as OrderStatus[]).map(
                       (st) => {
                         const meta = ORDER_STATUS_META[st];
@@ -559,7 +600,7 @@ export function AdminDashboardView({
                               {meta.label}
                             </span>
                             <span className="block text-xl font-extrabold text-[#0F172A] tabular-nums mt-2">
-                              {kpis.pedidosPorEstado[st]}
+                              {kpis.pedidosPorEstado[st] ?? 0}
                             </span>
                           </div>
                         );
@@ -570,7 +611,7 @@ export function AdminDashboardView({
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                   {/* Top 5 Productos más vendidos */}
-                  <div className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
+                  <div className="lg:col-span-7 bg-white border border-[#E2E8F0] rounded-xl overflow-hidden min-w-0">
                     <div className="px-5 py-4 border-b border-[#E2E8F0]">
                       <h2 className="text-sm font-bold text-[#0F172A]">
                         Top 5 productos más vendidos
@@ -581,7 +622,12 @@ export function AdminDashboardView({
                         No se registran ventas confirmadas en el rango seleccionado.
                       </p>
                     ) : (
-                      <div className="overflow-x-auto">
+                      <div
+                        tabIndex={0}
+                        role="region"
+                        aria-label="Top 5 productos más vendidos"
+                        className="overflow-x-auto"
+                      >
                         <table className="w-full text-left border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#475569]">
@@ -604,7 +650,7 @@ export function AdminDashboardView({
                                 <td className="py-3 px-4 text-right font-bold tabular-nums">
                                   {p.unidadesVendidas}
                                 </td>
-                                <td className="py-3 px-4 text-right font-semibold tabular-nums text-[#0F172A]">
+                                <td className="py-3 px-4 text-right font-semibold tabular-nums text-[#0F172A] whitespace-nowrap">
                                   {formatCOP(p.ingresosCOP)}
                                 </td>
                               </tr>
@@ -616,16 +662,16 @@ export function AdminDashboardView({
                   </div>
 
                   {/* Alertas de Inventario Crítico */}
-                  <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
-                    <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
+                  <div className="lg:col-span-5 bg-white border border-[#E2E8F0] rounded-xl overflow-hidden min-w-0">
+                    <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between gap-2">
                       <h2 className="text-sm font-bold text-[#0F172A] flex items-center gap-2">
-                        <AlertTriangle className="w-4 h-4 text-[#D97706]" />
+                        <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0" aria-hidden="true" />
                         Alertas de stock (≤ 5 uds)
                       </h2>
                       <button
                         type="button"
                         onClick={() => setTab('products')}
-                        className="no-print text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer"
+                        className="no-print text-xs font-semibold text-[#5433eb] hover:underline cursor-pointer min-h-[36px] px-2"
                       >
                         Gestionar
                       </button>
@@ -685,29 +731,40 @@ export function AdminDashboardView({
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 p-1 bg-[#F1F5F9] rounded-lg overflow-x-auto">
-              {['TODOS', 'PENDIENTE', 'PAGADO', 'ENVIADO', 'ENTREGADO', 'CANCELADO'].map(
-                (st) => (
-                  <button
-                    key={st}
-                    type="button"
-                    onClick={() => setOrderFilter(st)}
-                    className={`px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap cursor-pointer ${
-                      orderFilter === st
-                        ? 'bg-white text-[#0F172A] shadow-sm'
-                        : 'text-[#475569] hover:text-[#0F172A]'
-                    }`}
-                  >
-                    {st === 'TODOS'
-                      ? 'Todos'
-                      : ORDER_STATUS_META[st as OrderStatus].label}
-                  </button>
-                )
-              )}
+            <div className="flex items-center gap-1.5 p-1.5 bg-[#F1F5F9] rounded-xl overflow-x-auto">
+              {[
+                'TODOS',
+                'PENDIENTE',
+                'PAGADO',
+                'EN_PREPARACION',
+                'ENVIADO',
+                'ENTREGADO',
+                'CANCELADO',
+              ].map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setOrderFilter(st)}
+                  className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
+                    orderFilter === st
+                      ? 'bg-white text-[#5433eb] shadow-sm'
+                      : 'text-[#475569] hover:text-[#0F172A]'
+                  }`}
+                >
+                  {st === 'TODOS'
+                    ? 'Todos'
+                    : ORDER_STATUS_META[st as OrderStatus].label}
+                </button>
+              ))}
             </div>
 
             <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
-              <div className="overflow-x-auto">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="Tabla de gestión de pedidos"
+                className="overflow-x-auto"
+              >
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#475569]">
@@ -737,10 +794,12 @@ export function AdminDashboardView({
                         const closed =
                           order.estado === 'ENTREGADO' ||
                           order.estado === 'CANCELADO';
-                        const meta = ORDER_STATUS_META[order.estado];
+                        const meta =
+                          ORDER_STATUS_META[order.estado] ??
+                          ORDER_STATUS_META.PENDIENTE;
                         return (
                           <tr key={order.id} className="hover:bg-[#F8FAFC]">
-                            <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#0F172A]">
+                            <td className="py-3.5 px-4 font-mono text-xs font-bold text-[#0F172A] whitespace-nowrap">
                               {order.codigoOrden}
                             </td>
                             <td className="py-3.5 px-4">
@@ -754,13 +813,13 @@ export function AdminDashboardView({
                             <td className="py-3.5 px-4 text-xs text-[#475569] whitespace-nowrap">
                               {formatDateShortCO(order.fechaPedido)}
                             </td>
-                            <td className="py-3.5 px-4 text-right font-bold tabular-nums text-[#0F172A]">
+                            <td className="py-3.5 px-4 text-right font-bold tabular-nums text-[#0F172A] whitespace-nowrap">
                               {formatCOP(order.total)}
                             </td>
                             <td className="py-3.5 px-4">
                               {closed ? (
                                 <span
-                                  className={`inline-block text-xs font-bold px-2.5 py-0.5 rounded-full border ${meta.bg} ${meta.text} ${meta.border}`}
+                                  className={`inline-block text-xs font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${meta.bg} ${meta.text} ${meta.border}`}
                                 >
                                   {meta.label}
                                 </span>
@@ -774,23 +833,24 @@ export function AdminDashboardView({
                                     )
                                   }
                                   aria-label={`Estado de ${order.codigoOrden}`}
-                                  className="h-9 px-2.5 rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] cursor-pointer"
+                                  className="min-h-[40px] px-2.5 rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-[#0F172A] cursor-pointer"
                                 >
                                   <option value="PENDIENTE" disabled={order.estado !== 'PENDIENTE'}>
                                     Pendiente
                                   </option>
                                   <option value="PAGADO">Pagado</option>
+                                  <option value="EN_PREPARACION">En preparación</option>
                                   <option value="ENVIADO">Enviado</option>
                                   <option value="ENTREGADO">Entregado</option>
                                   <option value="CANCELADO">Cancelado</option>
                                 </select>
                               )}
                             </td>
-                            <td className="py-3.5 px-4 text-right">
+                            <td className="py-3.5 px-4 text-right whitespace-nowrap">
                               <button
                                 type="button"
                                 onClick={() => onViewReceipt(order)}
-                                className="text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer"
+                                className="text-xs font-semibold text-[#5433eb] hover:underline cursor-pointer min-h-[36px] px-2"
                               >
                                 Ver comprobante
                               </button>
@@ -821,26 +881,32 @@ export function AdminDashboardView({
               <button
                 type="button"
                 onClick={() => openProductModal()}
-                className="h-11 px-5 rounded-xl bg-[#5433eb] hover:bg-[#4524db] text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer shrink-0 shadow-md hover:shadow-lg active:scale-[0.98] transition-all"
+                className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-[#5433eb] hover:bg-[#4524db] text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 shadow-md hover:shadow-lg active:scale-[0.98] transition-all"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4" aria-hidden="true" />
                 Nuevo producto
               </button>
             </div>
 
             <div className="relative max-w-sm">
-              <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
               <input
                 type="search"
                 value={prodSearch}
                 onChange={(e) => setProdSearch(e.target.value)}
                 placeholder="Buscar por nombre, SKU o categoría..."
-                className="w-full h-11 pl-10 pr-3.5 rounded-lg border border-[#CBD5E1] bg-white text-sm"
+                aria-label="Buscar producto en inventario"
+                className="w-full min-h-[44px] pl-10 pr-3.5 rounded-lg border border-[#CBD5E1] bg-white text-base sm:text-sm"
               />
             </div>
 
             <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
-              <div className="overflow-x-auto">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="Tabla de productos e inventario"
+                className="overflow-x-auto"
+              >
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#475569]">
@@ -889,16 +955,16 @@ export function AdminDashboardView({
                                 </span>
                               </div>
                             </td>
-                            <td className="py-3 px-4 font-mono text-xs text-[#475569]">
+                            <td className="py-3 px-4 font-mono text-xs text-[#475569] whitespace-nowrap">
                               {prod.sku}
                             </td>
-                            <td className="py-3 px-4 text-xs text-[#475569]">
+                            <td className="py-3 px-4 text-xs text-[#475569] whitespace-nowrap">
                               {prod.categoriaNombre}
                             </td>
-                            <td className="py-3 px-4 text-right font-bold tabular-nums text-[#0F172A]">
+                            <td className="py-3 px-4 text-right font-bold tabular-nums text-[#0F172A] whitespace-nowrap">
                               {formatCOP(prod.precio)}
                             </td>
-                            <td className="py-3 px-4 text-right tabular-nums">
+                            <td className="py-3 px-4 text-right tabular-nums whitespace-nowrap">
                               <span
                                 className={`inline-block text-xs font-bold px-2.5 py-0.5 rounded-full border ${
                                   isOut
@@ -911,16 +977,16 @@ export function AdminDashboardView({
                                 {prod.stock} uds
                               </span>
                             </td>
-                            <td className="py-3 px-4 text-xs font-semibold text-[#475569]">
+                            <td className="py-3 px-4 text-xs font-semibold text-[#475569] whitespace-nowrap">
                               {prod.estado}
                             </td>
-                            <td className="py-3 px-4 text-right">
+                            <td className="py-3 px-4 text-right whitespace-nowrap">
                               <button
                                 type="button"
                                 onClick={() => openProductModal(prod)}
-                                className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-[#5433eb] hover:underline cursor-pointer min-h-[36px] px-2"
                               >
-                                <Edit3 className="w-3.5 h-3.5" />
+                                <Edit3 className="w-3.5 h-3.5" aria-hidden="true" />
                                 Editar
                               </button>
                             </td>
@@ -950,15 +1016,20 @@ export function AdminDashboardView({
               <button
                 type="button"
                 onClick={() => openCategoryModal()}
-                className="h-11 px-5 rounded-xl bg-[#5433eb] hover:bg-[#4524db] text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer shrink-0 shadow-md hover:shadow-lg active:scale-[0.98] transition-all"
+                className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-[#5433eb] hover:bg-[#4524db] text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 shadow-md hover:shadow-lg active:scale-[0.98] transition-all"
               >
-                <Plus className="w-4 h-4" />
+                <Plus className="w-4 h-4" aria-hidden="true" />
                 Nueva categoría
               </button>
             </div>
 
             <div className="bg-white border border-[#E2E8F0] rounded-xl overflow-hidden">
-              <div className="overflow-x-auto">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="Tabla de categorías"
+                className="overflow-x-auto"
+              >
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-semibold text-[#475569]">
@@ -972,7 +1043,7 @@ export function AdminDashboardView({
                   <tbody className="divide-y divide-[#E2E8F0] text-sm">
                     {categories.map((cat) => (
                       <tr key={cat.id} className="hover:bg-[#F8FAFC]">
-                        <td className="py-3.5 px-4 font-bold text-[#0F172A]">
+                        <td className="py-3.5 px-4 font-bold text-[#0F172A] whitespace-nowrap">
                           {cat.nombre}
                         </td>
                         <td className="py-3.5 px-4 text-xs text-[#475569] max-w-md">
@@ -981,7 +1052,7 @@ export function AdminDashboardView({
                         <td className="py-3.5 px-4 text-right font-semibold tabular-nums">
                           {cat.totalProductos}
                         </td>
-                        <td className="py-3.5 px-4">
+                        <td className="py-3.5 px-4 whitespace-nowrap">
                           <span
                             className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
                               cat.estado === 'ACTIVA'
@@ -996,16 +1067,16 @@ export function AdminDashboardView({
                           <button
                             type="button"
                             onClick={() => openCategoryModal(cat)}
-                            className="text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer"
+                            className="text-xs font-semibold text-[#5433eb] hover:underline cursor-pointer min-h-[36px] px-1"
                           >
                             Editar
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteCategory(cat.id)}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#BA1A1A] hover:underline cursor-pointer"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#BA1A1A] hover:underline cursor-pointer min-h-[36px] px-1"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                             Eliminar
                           </button>
                         </td>
@@ -1022,47 +1093,64 @@ export function AdminDashboardView({
       {/* Modal Producto CRUD */}
       {productModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#0F172A]/45 backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/45 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
+          aria-labelledby={`${uid}-prod-title`}
+          onClick={() => setProductModalOpen(false)}
         >
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
-              <h2 className="text-lg font-bold text-[#0F172A]">
+          <div
+            className="bg-white border border-[#E2E8F0] rounded-2xl w-full max-w-xl max-h-[90dvh] overflow-y-auto overscroll-contain shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 sm:px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between sticky top-0 bg-white z-10">
+              <h2 id={`${uid}-prod-title`} className="text-lg font-bold text-[#0F172A]">
                 {editingProduct ? 'Editar producto' : 'Crear nuevo producto'}
               </h2>
               <button
                 type="button"
                 onClick={() => setProductModalOpen(false)}
-                className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0F172A] cursor-pointer"
+                aria-label="Cerrar modal de producto"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[#64748B] hover:text-[#0F172A] cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveProduct} className="p-6 space-y-4">
+            <form onSubmit={handleSaveProduct} noValidate className="p-5 sm:p-6 space-y-4">
+              {modalError && (
+                <div
+                  role="alert"
+                  className="px-3.5 py-2.5 rounded-lg bg-[#FEE2E2] border border-[#FECACA] text-[#991B1B] text-xs font-medium"
+                >
+                  {modalError}
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label htmlFor={`${uid}-sku`} className="block text-xs font-semibold text-[#0F172A] mb-1">
                     Código SKU *
                   </label>
                   <input
+                    id={`${uid}-sku`}
                     type="text"
                     required
                     value={pSku}
                     onChange={(e) => setPSku(e.target.value)}
                     placeholder="CAF-HUI-009"
-                    className="w-full h-11 px-3 rounded-lg border border-[#CBD5E1] text-sm font-mono uppercase"
+                    className="w-full min-h-[44px] px-3 rounded-lg border border-[#CBD5E1] text-base sm:text-sm font-mono uppercase"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label htmlFor={`${uid}-cat`} className="block text-xs font-semibold text-[#0F172A] mb-1">
                     Categoría *
                   </label>
                   <select
+                    id={`${uid}-cat`}
                     value={pCategoriaId}
                     onChange={(e) => setPCategoriaId(Number(e.target.value))}
-                    className="w-full h-11 px-3 rounded-lg border border-[#CBD5E1] text-sm bg-white"
+                    className="w-full min-h-[44px] px-3 rounded-lg border border-[#CBD5E1] text-base sm:text-sm bg-white"
                   >
                     {categories.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -1074,55 +1162,59 @@ export function AdminDashboardView({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor={`${uid}-pname`} className="block text-xs font-semibold text-[#0F172A] mb-1">
                   Nombre del producto *
                 </label>
                 <input
+                  id={`${uid}-pname`}
                   type="text"
                   required
                   value={pNombre}
                   onChange={(e) => setPNombre(e.target.value)}
-                  className="w-full h-11 px-3 rounded-lg border border-[#CBD5E1] text-sm"
+                  className="w-full min-h-[44px] px-3 rounded-lg border border-[#CBD5E1] text-base sm:text-sm"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label htmlFor={`${uid}-price`} className="block text-xs font-semibold text-[#0F172A] mb-1">
                     Precio (COP) *
                   </label>
                   <input
+                    id={`${uid}-price`}
                     type="number"
                     min={1}
                     required
                     value={pPrecio}
                     onChange={(e) => setPPrecio(e.target.value)}
-                    className="w-full h-11 px-3 rounded-lg border border-[#CBD5E1] text-sm tabular-nums"
+                    className="w-full min-h-[44px] px-3 rounded-lg border border-[#CBD5E1] text-base sm:text-sm tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label htmlFor={`${uid}-stock`} className="block text-xs font-semibold text-[#0F172A] mb-1">
                     Stock disponible *
                   </label>
                   <input
+                    id={`${uid}-stock`}
                     type="number"
                     min={0}
                     required
                     value={pStock}
                     onChange={(e) => setPStock(e.target.value)}
-                    className="w-full h-11 px-3 rounded-lg border border-[#CBD5E1] text-sm tabular-nums"
+                    className="w-full min-h-[44px] px-3 rounded-lg border border-[#CBD5E1] text-base sm:text-sm tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#0F172A] mb-1">
+                  <label htmlFor={`${uid}-pstatus`} className="block text-xs font-semibold text-[#0F172A] mb-1">
                     Estado
                   </label>
                   <select
+                    id={`${uid}-pstatus`}
                     value={pEstado}
                     onChange={(e) =>
                       setPEstado(e.target.value as 'ACTIVO' | 'INACTIVO')
                     }
-                    className="w-full h-11 px-3 rounded-lg border border-[#CBD5E1] text-sm bg-white"
+                    className="w-full min-h-[44px] px-3 rounded-lg border border-[#CBD5E1] text-base sm:text-sm bg-white"
                   >
                     <option value="ACTIVO">Activo</option>
                     <option value="INACTIVO">Inactivo</option>
@@ -1131,21 +1223,22 @@ export function AdminDashboardView({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor={`${uid}-pdesc`} className="block text-xs font-semibold text-[#0F172A] mb-1">
                   Descripción
                 </label>
                 <textarea
+                  id={`${uid}-pdesc`}
                   rows={3}
                   value={pDescripcion}
                   onChange={(e) => setPDescripcion(e.target.value)}
-                  className="w-full p-3 rounded-lg border border-[#CBD5E1] text-sm"
+                  className="w-full p-3 rounded-lg border border-[#CBD5E1] text-base sm:text-sm"
                 />
               </div>
 
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-[#0F172A]">
+                <span className="block text-xs font-semibold text-[#0F172A]">
                   Fotografía del producto (Subida local ≤ 2 MB o galería)
-                </label>
+                </span>
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="w-16 h-16 rounded-lg border border-[#E2E8F0] overflow-hidden bg-[#F1F5F9] shrink-0">
                     <ProductImage
@@ -1154,11 +1247,11 @@ export function AdminDashboardView({
                       className="w-full h-full object-cover"
                     />
                   </div>
-                  <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-[#F1F5F9] text-xs font-semibold text-[#0F172A] cursor-pointer">
+                  <label className="inline-flex items-center gap-2 min-h-[44px] px-3.5 py-2 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] hover:bg-[#F1F5F9] text-xs font-semibold text-[#0F172A] cursor-pointer">
                     {uploadingImg ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                     ) : (
-                      <Upload className="w-3.5 h-3.5" />
+                      <Upload className="w-3.5 h-3.5" aria-hidden="true" />
                     )}
                     <span>Subir imagen</span>
                     <input
@@ -1169,9 +1262,10 @@ export function AdminDashboardView({
                     />
                   </label>
                   <select
+                    aria-label="Seleccionar imagen de galería"
                     value={pImagenUrl}
                     onChange={(e) => setPImagenUrl(e.target.value)}
-                    className="h-9 px-2.5 rounded-lg border border-[#CBD5E1] text-xs bg-white"
+                    className="min-h-[44px] px-2.5 rounded-lg border border-[#CBD5E1] text-xs bg-white flex-1 min-w-[160px]"
                   >
                     {GALLERY_PRESET_IMAGES.map((img) => (
                       <option key={img.url} value={img.url}>
@@ -1182,20 +1276,20 @@ export function AdminDashboardView({
                 </div>
               </div>
 
-              <div className="pt-3 flex justify-end gap-3 border-t border-[#ebebeb]">
+              <div className="pt-3 flex flex-col-reverse sm:flex-row sm:justify-end gap-3 border-t border-[#ebebeb]">
                 <button
                   type="button"
                   onClick={() => setProductModalOpen(false)}
-                  className="h-12 px-5 rounded-xl border border-[#ebebeb] text-sm sm:text-base font-bold text-[#332f2d] hover:bg-[#f2f4f5] transition-all cursor-pointer"
+                  className="w-full sm:w-auto min-h-[48px] px-5 rounded-xl border border-[#ebebeb] text-sm sm:text-base font-bold text-[#332f2d] hover:bg-[#f2f4f5] transition-all cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={savingForm}
-                  className="h-12 px-6 rounded-xl bg-[#5433eb] hover:bg-[#4524db] text-white text-base font-bold inline-flex items-center gap-2.5 shadow-md hover:shadow-lg active:scale-[0.98] transition-all cursor-pointer"
+                  className="w-full sm:w-auto min-h-[48px] px-6 rounded-xl bg-[#5433eb] hover:bg-[#4524db] text-white text-base font-bold inline-flex items-center justify-center gap-2.5 shadow-md hover:shadow-lg active:scale-[0.98] transition-all cursor-pointer"
                 >
-                  {savingForm && <Loader2 className="w-5 h-5 animate-spin" />}
+                  {savingForm && <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />}
                   <span>Guardar producto</span>
                 </button>
               </div>
@@ -1207,80 +1301,98 @@ export function AdminDashboardView({
       {/* Modal Categoría CRUD */}
       {categoryModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-[#0F172A]/45 backdrop-blur-[2px] flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0F172A]/45 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4"
           role="dialog"
           aria-modal="true"
+          aria-labelledby={`${uid}-cat-title`}
+          onClick={() => setCategoryModalOpen(false)}
         >
-          <div className="bg-white border border-[#E2E8F0] rounded-2xl w-full max-w-md shadow-2xl">
-            <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
-              <h2 className="text-lg font-bold text-[#0F172A]">
+          <div
+            className="bg-white border border-[#E2E8F0] rounded-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 sm:px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between sticky top-0 bg-white z-10">
+              <h2 id={`${uid}-cat-title`} className="text-lg font-bold text-[#0F172A]">
                 {editingCategory ? 'Editar categoría' : 'Nueva categoría'}
               </h2>
               <button
                 type="button"
                 onClick={() => setCategoryModalOpen(false)}
-                className="p-1.5 rounded-lg text-[#64748B] hover:text-[#0F172A] cursor-pointer"
+                aria-label="Cerrar modal de categoría"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-[#64748B] hover:text-[#0F172A] cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveCategory} className="p-6 space-y-4">
+            <form onSubmit={handleSaveCategory} noValidate className="p-5 sm:p-6 space-y-4">
+              {modalError && (
+                <div
+                  role="alert"
+                  className="px-3.5 py-2.5 rounded-lg bg-[#FEE2E2] border border-[#FECACA] text-[#991B1B] text-xs font-medium"
+                >
+                  {modalError}
+                </div>
+              )}
+
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor={`${uid}-cname`} className="block text-xs font-semibold text-[#0F172A] mb-1">
                   Nombre de categoría *
                 </label>
                 <input
+                  id={`${uid}-cname`}
                   type="text"
                   required
                   value={cNombre}
                   onChange={(e) => setCNombre(e.target.value)}
-                  className="w-full h-11 px-3 rounded-lg border border-[#CBD5E1] text-sm"
+                  className="w-full min-h-[44px] px-3 rounded-lg border border-[#CBD5E1] text-base sm:text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor={`${uid}-cdesc`} className="block text-xs font-semibold text-[#0F172A] mb-1">
                   Descripción
                 </label>
                 <textarea
+                  id={`${uid}-cdesc`}
                   rows={2}
                   value={cDescripcion}
                   onChange={(e) => setCDescripcion(e.target.value)}
-                  className="w-full p-3 rounded-lg border border-[#CBD5E1] text-sm"
+                  className="w-full p-3 rounded-lg border border-[#CBD5E1] text-base sm:text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1">
+                <label htmlFor={`${uid}-cstatus`} className="block text-xs font-semibold text-[#0F172A] mb-1">
                   Estado
                 </label>
                 <select
+                  id={`${uid}-cstatus`}
                   value={cEstado}
                   onChange={(e) =>
                     setCEstado(e.target.value as 'ACTIVA' | 'INACTIVA')
                   }
-                  className="w-full h-11 px-3 rounded-lg border border-[#CBD5E1] text-sm bg-white"
+                  className="w-full min-h-[44px] px-3 rounded-lg border border-[#CBD5E1] text-base sm:text-sm bg-white"
                 >
                   <option value="ACTIVA">Activa (Visible en vitrina)</option>
                   <option value="INACTIVA">Inactiva (Oculta)</option>
                 </select>
               </div>
 
-              <div className="pt-3 flex justify-end gap-3 border-t border-[#ebebeb]">
+              <div className="pt-3 flex flex-col-reverse sm:flex-row sm:justify-end gap-3 border-t border-[#ebebeb]">
                 <button
                   type="button"
                   onClick={() => setCategoryModalOpen(false)}
-                  className="h-12 px-5 rounded-xl border border-[#ebebeb] text-sm sm:text-base font-bold text-[#332f2d] hover:bg-[#f2f4f5] transition-all cursor-pointer"
+                  className="w-full sm:w-auto min-h-[48px] px-5 rounded-xl border border-[#ebebeb] text-sm sm:text-base font-bold text-[#332f2d] hover:bg-[#f2f4f5] transition-all cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={savingForm}
-                  className="h-12 px-6 rounded-xl bg-[#5433eb] hover:bg-[#4524db] text-white text-base font-bold inline-flex items-center gap-2.5 shadow-md hover:shadow-lg active:scale-[0.98] transition-all cursor-pointer"
+                  className="w-full sm:w-auto min-h-[48px] px-6 rounded-xl bg-[#5433eb] hover:bg-[#4524db] text-white text-base font-bold inline-flex items-center justify-center gap-2.5 shadow-md hover:shadow-lg active:scale-[0.98] transition-all cursor-pointer"
                 >
-                  {savingForm && <Loader2 className="w-5 h-5 animate-spin" />}
+                  {savingForm && <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />}
                   <span>Guardar categoría</span>
                 </button>
               </div>

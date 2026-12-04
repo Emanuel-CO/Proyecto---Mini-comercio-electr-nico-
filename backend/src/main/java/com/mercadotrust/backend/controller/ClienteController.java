@@ -2,6 +2,7 @@ package com.mercadotrust.backend.controller;
 
 import com.mercadotrust.backend.dto.ClienteUpdateDto;
 import com.mercadotrust.backend.entity.Usuario;
+import com.mercadotrust.backend.exception.ResourceNotFoundException;
 import com.mercadotrust.backend.repository.UsuarioRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -36,18 +37,7 @@ public class ClienteController {
     public ResponseEntity<?> obtenerPerfil(Authentication authentication) {
         String correo = authentication.getName();
         return usuarioRepository.findByCorreo(correo)
-                .map(u -> {
-                    Map<String, Object> resp = new HashMap<>();
-                    resp.put("id", u.getId());
-                    resp.put("rol", u.getRol());
-                    resp.put("nombresCompletos", u.getNombresCompletos());
-                    resp.put("correo", u.getCorreo());
-                    resp.put("telefono", u.getTelefono());
-                    resp.put("direccionEnvio", u.getDireccionEnvio());
-                    resp.put("estado", u.getEstado());
-                    resp.put("createdAt", u.getCreatedAt());
-                    return ResponseEntity.ok(resp);
-                })
+                .map(u -> ResponseEntity.ok(toUserMap(u)))
                 .orElse(ResponseEntity.notFound().build());
     }
 
@@ -60,31 +50,28 @@ public class ClienteController {
     ) {
         String correo = authentication.getName();
         Usuario usuario = usuarioRepository.findByCorreo(correo)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
 
-        usuario.setNombresCompletos(dto.getNombresCompletos());
-        usuario.setTelefono(dto.getTelefono());
-        usuario.setDireccionEnvio(dto.getDireccionEnvio());
+        usuario.setNombresCompletos(dto.getNombresCompletos().trim());
+        usuario.setTelefono(dto.getTelefono() != null ? dto.getTelefono().trim() : "");
+        usuario.setDireccionEnvio(dto.getDireccionEnvio() != null ? dto.getDireccionEnvio().trim() : "");
 
         if (dto.getPasswordNueva() != null && !dto.getPasswordNueva().isBlank()) {
             if (dto.getPasswordActual() == null || dto.getPasswordActual().isBlank()) {
-                return ResponseEntity.badRequest().body(Map.of("error", "Debe proporcionar su contraseña actual para cambiarla"));
+                throw new IllegalArgumentException("Debe proporcionar su contraseña actual para cambiarla");
             }
             if (!passwordEncoder.matches(dto.getPasswordActual(), usuario.getPasswordHash())) {
-                return ResponseEntity.badRequest().body(Map.of("error", "La contraseña actual es incorrecta"));
+                throw new IllegalArgumentException("La contraseña actual ingresada es incorrecta");
+            }
+            if (dto.getPasswordNueva().length() < 8) {
+                throw new IllegalArgumentException("La nueva contraseña debe tener al menos 8 caracteres");
             }
             usuario.setPasswordHash(passwordEncoder.encode(dto.getPasswordNueva()));
         }
 
         Usuario guardado = usuarioRepository.save(usuario);
-
-        Map<String, Object> resp = new HashMap<>();
+        Map<String, Object> resp = toUserMap(guardado);
         resp.put("mensaje", "Perfil actualizado con éxito");
-        resp.put("id", guardado.getId());
-        resp.put("nombresCompletos", guardado.getNombresCompletos());
-        resp.put("telefono", guardado.getTelefono());
-        resp.put("direccionEnvio", guardado.getDireccionEnvio());
-
         return ResponseEntity.ok(resp);
     }
 
@@ -106,5 +93,20 @@ public class ClienteController {
                     return ResponseEntity.ok(Map.of("mensaje", "Estado actualizado", "usuarioId", id, "nuevoEstado", u.getEstado()));
                 })
                 .orElse(ResponseEntity.notFound().build());
+    }
+
+    private Map<String, Object> toUserMap(Usuario u) {
+        Map<String, Object> resp = new HashMap<>();
+        resp.put("id", u.getId());
+        resp.put("rol", u.getRol());
+        resp.put("nombresCompletos", u.getNombresCompletos());
+        resp.put("correo", u.getCorreo());
+        resp.put("telefono", u.getTelefono() != null ? u.getTelefono() : "");
+        resp.put("direccionEnvio", u.getDireccionEnvio() != null ? u.getDireccionEnvio() : "");
+        resp.put("aceptaPoliticaDatos", u.getAceptaPoliticaDatos());
+        resp.put("estado", u.getEstado());
+        resp.put("createdAt", u.getCreatedAt());
+        resp.put("fechaRegistro", u.getCreatedAt());
+        return resp;
     }
 }
