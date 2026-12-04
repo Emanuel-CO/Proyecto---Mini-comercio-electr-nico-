@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -63,6 +63,7 @@ export function CheckoutView({
     useState<PaymentMethod>('CONTRAENTREGA');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const uid = useId();
 
   // Precargar datos del perfil cuando el usuario inicia sesión o actualiza perfil
   useEffect(() => {
@@ -75,7 +76,7 @@ export function CheckoutView({
   if (!calculation || calculation.items.length === 0) {
     return (
       <main className="max-w-[900px] mx-auto px-4 sm:px-8 py-14 text-center">
-        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-10">
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-10">
           <h1 className="text-xl font-bold text-[#0F172A]">
             No hay productos en tu carrito
           </h1>
@@ -85,7 +86,7 @@ export function CheckoutView({
           <button
             type="button"
             onClick={onBackToCatalog}
-            className="h-12 px-6 rounded-xl bg-[#5433eb] hover:bg-[#4524db] text-white text-base font-bold shadow-md hover:shadow-lg transition-all cursor-pointer"
+            className="min-h-[48px] px-6 rounded-xl bg-[#5433eb] hover:bg-[#4524db] text-white text-base font-bold shadow-md hover:shadow-lg transition-all cursor-pointer"
           >
             Ir al catálogo
           </button>
@@ -101,9 +102,9 @@ export function CheckoutView({
       setError('Inicia sesión o regístrate para confirmar tu compra.');
       return;
     }
-    if (!direccionEntrega.trim() || !telefonoContacto.trim()) {
+    if (direccionEntrega.trim().length < 5 || telefonoContacto.trim().length < 7) {
       setStep(2);
-      setError('Completa la dirección de entrega y teléfono de contacto.');
+      setError('Completa una dirección de entrega y teléfono de contacto válidos.');
       return;
     }
     setSubmitting(true);
@@ -127,15 +128,15 @@ export function CheckoutView({
   };
 
   return (
-    <main className="max-w-[1280px] mx-auto px-4 sm:px-8 py-8 space-y-8">
+    <main className="max-w-[1280px] mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <button
             type="button"
             onClick={onBackToCatalog}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569] hover:text-[#0F172A] mb-2 cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[40px] text-xs font-semibold text-[#475569] hover:text-[#0F172A] mb-1 cursor-pointer"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             Seguir comprando
           </button>
           <h1 className="text-2xl font-extrabold text-[#0F172A] tracking-tight">
@@ -144,22 +145,26 @@ export function CheckoutView({
         </div>
       </div>
 
-      {/* Stepper de 4 Pasos (Mercado Trust Design System) */}
+      {/* Stepper de 4 Pasos (adaptado a móvil 375px y escritorio) */}
       <nav
         aria-label="Progreso del checkout"
         className="bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-5"
       >
-        <ol className="grid grid-cols-4 gap-2 sm:gap-4 items-center">
+        <ol className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 items-center">
           {STEPS.map((s, index) => {
             const completed = step > s.num;
             const active = step === s.num;
             return (
-              <li key={s.num} className="flex items-center gap-2 sm:gap-3">
+              <li
+                key={s.num}
+                aria-current={active ? 'step' : undefined}
+                className="flex items-center gap-2 sm:gap-3 min-w-0"
+              >
                 <button
                   type="button"
                   disabled={s.num > step}
                   onClick={() => s.num < step && setStep(s.num)}
-                  className={`flex items-center gap-2.5 text-left w-full ${
+                  className={`flex items-center gap-2 text-left w-full min-h-[44px] min-w-0 ${
                     s.num <= step ? 'cursor-pointer' : 'cursor-default'
                   }`}
                 >
@@ -168,11 +173,11 @@ export function CheckoutView({
                       completed
                         ? 'bg-[#D1FAE5] text-[#059669]'
                         : active
-                        ? 'bg-[#059669] text-white'
+                        ? 'bg-[#5433eb] text-white'
                         : 'bg-[#E2E8F0] text-[#64748B]'
                     }`}
                   >
-                    {completed ? <Check className="w-4 h-4" strokeWidth={2.5} /> : s.num}
+                    {completed ? <Check className="w-4 h-4" strokeWidth={2.5} aria-hidden="true" /> : s.num}
                   </span>
                   <span
                     className={`text-xs sm:text-sm truncate ${
@@ -202,15 +207,16 @@ export function CheckoutView({
       {error && (
         <div
           role="alert"
+          aria-live="assertive"
           className="px-4 py-3 rounded-lg bg-[#FEE2E2] border border-[#FECACA] text-[#991B1B] text-sm font-medium"
         >
           {error}
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
         {/* Columna izquierda: Contenido del paso activo */}
-        <div className="lg:col-span-8 bg-white border border-[#E2E8F0] rounded-2xl p-6 sm:p-8">
+        <div className="lg:col-span-8 bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-8 min-w-0">
           {/* PASO 1: REVISIÓN DE CARRITO */}
           {step === 1 && (
             <div className="space-y-6">
@@ -229,7 +235,7 @@ export function CheckoutView({
                     key={item.productoId}
                     className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                       <div className="w-16 h-16 rounded-lg bg-[#F1F5F9] overflow-hidden border border-[#E2E8F0] shrink-0">
                         <ProductImage
                           src={item.imagenUrl}
@@ -237,8 +243,8 @@ export function CheckoutView({
                           className="w-full h-full object-cover"
                         />
                       </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-[#0F172A]">
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-bold text-[#0F172A] break-words">
                           {item.nombre}
                         </h3>
                         <p className="text-xs text-[#64748B] tabular-nums mt-0.5">
@@ -253,16 +259,17 @@ export function CheckoutView({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between sm:justify-end gap-4">
+                    <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 shrink-0">
                       <div className="inline-flex items-center border border-[#ebebeb] rounded-xl bg-white shadow-xs">
                         <button
                           type="button"
                           onClick={() =>
                             onUpdateQty(item.productoId, item.cantidadSolicitada - 1)
                           }
+                          aria-label={`Restar unidad de ${item.nombre}`}
                           className="w-10 h-10 flex items-center justify-center hover:bg-[#f2f4f5] rounded-l-xl cursor-pointer text-sm font-bold transition-colors"
                         >
-                          <Minus className="w-3.5 h-3.5" />
+                          <Minus className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                         <span className="w-10 text-center text-sm font-extrabold tabular-nums">
                           {item.cantidadSolicitada}
@@ -272,30 +279,33 @@ export function CheckoutView({
                           onClick={() =>
                             onUpdateQty(item.productoId, item.cantidadSolicitada + 1)
                           }
+                          aria-label={`Sumar unidad de ${item.nombre}`}
                           className="w-10 h-10 flex items-center justify-center hover:bg-[#f2f4f5] rounded-r-xl cursor-pointer text-sm font-bold transition-colors"
                         >
-                          <Plus className="w-3.5 h-3.5" />
+                          <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                       </div>
 
-                      <span className="text-base font-extrabold text-[#332f2d] tabular-nums min-w-[110px] text-right">
-                        {formatCOP(item.subtotalLinea)}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-base font-extrabold text-[#332f2d] tabular-nums text-right">
+                          {formatCOP(item.subtotalLinea)}
+                        </span>
 
-                      <button
-                        type="button"
-                        onClick={() => onRemoveItem(item.productoId)}
-                        className="p-2 text-[#787574] hover:text-[#BA1A1A] hover:bg-red-50 rounded-lg cursor-pointer transition-colors"
-                        aria-label="Eliminar producto"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => onRemoveItem(item.productoId)}
+                          className="min-w-[40px] min-h-[40px] flex items-center justify-center text-[#787574] hover:text-[#BA1A1A] hover:bg-red-50 rounded-lg cursor-pointer transition-colors"
+                          aria-label={`Eliminar ${item.nombre}`}
+                        >
+                          <Trash2 className="w-4 h-4" aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
               </div>
 
-              <div className="pt-6 flex justify-end">
+              <div className="pt-4 flex justify-end">
                 <button
                   type="button"
                   disabled={calculation.tieneProblemasStock}
@@ -303,10 +313,10 @@ export function CheckoutView({
                     setError(null);
                     setStep(2);
                   }}
-                  className="w-full sm:w-auto h-13 px-8 rounded-xl bg-[#5433eb] hover:bg-[#4524db] disabled:bg-[#ebebeb] disabled:text-[#acb0aa] disabled:cursor-not-allowed text-white text-base font-bold inline-flex items-center justify-center gap-2.5 shadow-md hover:shadow-lg active:scale-[0.99] transition-all cursor-pointer"
+                  className="w-full sm:w-auto min-h-[52px] px-6 sm:px-8 rounded-xl bg-[#5433eb] hover:bg-[#4524db] disabled:bg-[#ebebeb] disabled:text-[#acb0aa] disabled:cursor-not-allowed text-white text-base font-bold inline-flex items-center justify-center gap-2.5 shadow-md hover:shadow-lg active:scale-[0.99] transition-all cursor-pointer"
                 >
                   <span>Continuar a Datos y Envío</span>
-                  <ArrowRight className="w-5 h-5" />
+                  <ArrowRight className="w-5 h-5" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -342,71 +352,86 @@ export function CheckoutView({
               ) : (
                 <div className="space-y-4">
                   <div className="p-4 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
-                    <div>
+                    <div className="min-w-0">
                       <span className="text-xs text-[#64748B] block">
                         Comprador autenticado
                       </span>
-                      <span className="text-sm font-bold text-[#0F172A]">
+                      <span className="text-sm font-bold text-[#0F172A] break-words">
                         {user.nombresCompletos} · {user.correo}
                       </span>
                     </div>
-                    <span className="text-xs font-semibold text-[#065F46] bg-[#D1FAE5] px-2.5 py-1 rounded-full">
+                    <span className="text-xs font-semibold text-[#065F46] bg-[#D1FAE5] px-2.5 py-1 rounded-full shrink-0">
                       Sesión verificada
                     </span>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                    <label
+                      htmlFor={`${uid}-address`}
+                      className="block text-xs font-semibold text-[#0F172A] mb-1.5"
+                    >
                       Dirección completa de entrega *
                     </label>
                     <input
+                      id={`${uid}-address`}
+                      name="direccionEntrega"
                       type="text"
                       required
+                      autoComplete="street-address"
                       value={direccionEntrega}
                       onChange={(e) => setDireccionEntrega(e.target.value)}
                       placeholder="Ej. Calle 18 # 32-14 Barrio Altico, Neiva"
-                      className="w-full h-11 px-3.5 rounded-lg border border-[#CBD5E1] text-sm text-[#0F172A] focus:outline-none focus:border-[#059669] focus:ring-3 focus:ring-[#059669]/15"
+                      className="w-full min-h-[48px] px-3.5 rounded-lg border border-[#CBD5E1] text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#5433eb] focus:ring-3 focus:ring-[#5433eb]/15"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-[#0F172A] mb-1.5">
+                    <label
+                      htmlFor={`${uid}-tel`}
+                      className="block text-xs font-semibold text-[#0F172A] mb-1.5"
+                    >
                       Teléfono de contacto para el domiciliario *
                     </label>
                     <input
+                      id={`${uid}-tel`}
+                      name="telefonoContacto"
                       type="tel"
                       required
+                      autoComplete="tel"
+                      inputMode="tel"
                       value={telefonoContacto}
                       onChange={(e) => setTelefonoContacto(e.target.value)}
                       placeholder="Ej. 315 742 3319"
-                      className="w-full h-11 px-3.5 rounded-lg border border-[#CBD5E1] text-sm text-[#0F172A] focus:outline-none focus:border-[#059669] focus:ring-3 focus:ring-[#059669]/15"
+                      className="w-full min-h-[48px] px-3.5 rounded-lg border border-[#CBD5E1] text-base sm:text-sm text-[#0F172A] focus:outline-none focus:border-[#5433eb] focus:ring-3 focus:ring-[#5433eb]/15"
                     />
                   </div>
 
-                  <div className="pt-6 flex items-center justify-between gap-4">
+                  <div className="pt-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
                     <button
                       type="button"
                       onClick={() => setStep(1)}
-                      className="h-12 px-6 rounded-xl border border-[#ebebeb] text-sm sm:text-base font-bold text-[#332f2d] hover:bg-[#f2f4f5] transition-all cursor-pointer"
+                      className="w-full sm:w-auto min-h-[48px] px-6 rounded-xl border border-[#ebebeb] text-sm sm:text-base font-bold text-[#332f2d] hover:bg-[#f2f4f5] transition-all cursor-pointer"
                     >
                       Volver
                     </button>
                     <button
                       type="button"
                       onClick={() => {
-                        if (!direccionEntrega.trim() || !telefonoContacto.trim()) {
-                          setError(
-                            'Por favor completa la dirección de entrega y el teléfono.'
-                          );
+                        if (direccionEntrega.trim().length < 5) {
+                          setError('Ingresa una dirección de entrega válida (mínimo 5 caracteres).');
+                          return;
+                        }
+                        if (telefonoContacto.trim().length < 7) {
+                          setError('Ingresa un número de teléfono válido (mínimo 7 dígitos).');
                           return;
                         }
                         setError(null);
                         setStep(3);
                       }}
-                      className="h-13 px-8 rounded-xl bg-[#5433eb] hover:bg-[#4524db] text-white text-base font-bold inline-flex items-center justify-center gap-2.5 shadow-md hover:shadow-lg active:scale-[0.99] transition-all cursor-pointer"
+                      className="w-full sm:w-auto min-h-[52px] px-6 sm:px-8 rounded-xl bg-[#5433eb] hover:bg-[#4524db] text-white text-base font-bold inline-flex items-center justify-center gap-2.5 shadow-md hover:shadow-lg active:scale-[0.99] transition-all cursor-pointer"
                     >
                       <span>Continuar al Pago</span>
-                      <ArrowRight className="w-5 h-5" />
+                      <ArrowRight className="w-5 h-5" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
@@ -426,7 +451,8 @@ export function CheckoutView({
                 </p>
               </div>
 
-              <div className="space-y-3">
+              <fieldset className="space-y-3">
+                <legend className="sr-only">Método de pago</legend>
                 {[
                   {
                     id: 'CONTRAENTREGA' as PaymentMethod,
@@ -435,13 +461,13 @@ export function CheckoutView({
                     icon: Banknote,
                   },
                   {
-                    id: 'TRANSFERENCIA_NEQUI_PSE' as PaymentMethod,
+                    id: 'TRANSFERENCIA_NEQUI' as PaymentMethod,
                     title: 'Transferencia Nequi / PSE',
                     desc: 'Reserva inmediata de inventario; realiza la transferencia con el código de orden.',
                     icon: Smartphone,
                   },
                   {
-                    id: 'TARJETA_DEMO' as PaymentMethod,
+                    id: 'TARJETA_CREDITO_DEMO' as PaymentMethod,
                     title: 'Tarjeta Crédito o Débito (Simulación Demo)',
                     desc: 'Aprobación instantánea en estado Pagado para demostración transaccional.',
                     icon: CreditCard,
@@ -452,9 +478,9 @@ export function CheckoutView({
                   return (
                     <label
                       key={opt.id}
-                      className={`flex items-start gap-4 p-4 rounded-xl border cursor-pointer transition-colors ${
+                      className={`flex items-start gap-3 sm:gap-4 p-4 rounded-xl border cursor-pointer transition-colors min-h-[48px] ${
                         selected
-                          ? 'border-[#059669] bg-[#F5FFF7]'
+                          ? 'border-[#5433eb] bg-[#5433eb]/5'
                           : 'border-[#E2E8F0] bg-white hover:bg-[#F8FAFC]'
                       }`}
                     >
@@ -463,14 +489,15 @@ export function CheckoutView({
                         name="metodoPago"
                         checked={selected}
                         onChange={() => setMetodoPago(opt.id)}
-                        className="mt-1 w-4 h-4 text-[#059669] focus:ring-[#059669]"
+                        className="mt-1 w-4 h-4 shrink-0 accent-[#5433eb]"
                       />
                       <Icon
                         className={`w-5 h-5 shrink-0 mt-0.5 ${
-                          selected ? 'text-[#059669]' : 'text-[#64748B]'
+                          selected ? 'text-[#5433eb]' : 'text-[#64748B]'
                         }`}
+                        aria-hidden="true"
                       />
-                      <div>
+                      <div className="min-w-0">
                         <span className="block text-sm font-bold text-[#0F172A]">
                           {opt.title}
                         </span>
@@ -481,23 +508,23 @@ export function CheckoutView({
                     </label>
                   );
                 })}
-              </div>
+              </fieldset>
 
-              <div className="pt-6 flex items-center justify-between gap-4">
+              <div className="pt-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
                 <button
                   type="button"
                   onClick={() => setStep(2)}
-                  className="h-12 px-6 rounded-xl border border-[#ebebeb] text-sm sm:text-base font-bold text-[#332f2d] hover:bg-[#f2f4f5] transition-all cursor-pointer"
+                  className="w-full sm:w-auto min-h-[48px] px-6 rounded-xl border border-[#ebebeb] text-sm sm:text-base font-bold text-[#332f2d] hover:bg-[#f2f4f5] transition-all cursor-pointer"
                 >
                   Volver
                 </button>
                 <button
                   type="button"
                   onClick={() => setStep(4)}
-                  className="h-13 px-8 rounded-xl bg-[#5433eb] hover:bg-[#4524db] text-white text-base font-bold inline-flex items-center justify-center gap-2.5 shadow-md hover:shadow-lg active:scale-[0.99] transition-all cursor-pointer"
+                  className="w-full sm:w-auto min-h-[52px] px-6 sm:px-8 rounded-xl bg-[#5433eb] hover:bg-[#4524db] text-white text-base font-bold inline-flex items-center justify-center gap-2.5 shadow-md hover:shadow-lg active:scale-[0.99] transition-all cursor-pointer"
                 >
                   <span>Revisar confirmación</span>
-                  <ArrowRight className="w-5 h-5" />
+                  <ArrowRight className="w-5 h-5" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -511,7 +538,7 @@ export function CheckoutView({
                   4. Confirmar pedido
                 </h2>
                 <p className="text-sm text-[#64748B] mt-1">
-                  Al confirmar, el servidor verificará el stock real, descontará las unidades bajo transacción atómica y generará tu comprobante PDF.
+                  Al confirmar, el servidor verificará el stock real en PostgreSQL, descontará las unidades bajo transacción atómica y generará tu comprobante PDF.
                 </p>
               </div>
 
@@ -523,7 +550,7 @@ export function CheckoutView({
                   <p className="text-sm font-bold text-[#0F172A] mt-1">
                     {user?.nombresCompletos}
                   </p>
-                  <p className="text-sm text-[#475569] mt-0.5">
+                  <p className="text-sm text-[#475569] mt-0.5 break-words">
                     {direccionEntrega}
                   </p>
                   <p className="text-xs text-[#64748B] mt-1">
@@ -544,12 +571,12 @@ export function CheckoutView({
                 </div>
               </div>
 
-              <div className="pt-6 flex items-center justify-between gap-4">
+              <div className="pt-4 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3">
                 <button
                   type="button"
                   disabled={submitting}
                   onClick={() => setStep(3)}
-                  className="h-12 px-6 rounded-xl border border-[#ebebeb] text-sm sm:text-base font-bold text-[#332f2d] hover:bg-[#f2f4f5] transition-all cursor-pointer"
+                  className="w-full sm:w-auto min-h-[48px] px-6 rounded-xl border border-[#ebebeb] text-sm sm:text-base font-bold text-[#332f2d] hover:bg-[#f2f4f5] transition-all cursor-pointer"
                 >
                   Cambiar pago
                 </button>
@@ -557,14 +584,14 @@ export function CheckoutView({
                   type="button"
                   disabled={submitting}
                   onClick={handleConfirmOrder}
-                  className="h-14 px-9 rounded-xl bg-[#5433eb] hover:bg-[#4524db] disabled:opacity-60 text-white text-base sm:text-lg font-bold inline-flex items-center justify-center gap-2.5 shadow-lg hover:shadow-xl active:scale-[0.99] transition-all cursor-pointer"
+                  className="w-full sm:w-auto min-h-[54px] px-6 sm:px-9 rounded-xl bg-[#5433eb] hover:bg-[#4524db] disabled:opacity-60 text-white text-base font-bold inline-flex items-center justify-center gap-2.5 shadow-lg hover:shadow-xl active:scale-[0.99] transition-all cursor-pointer"
                 >
                   {submitting ? (
-                    <Loader2 className="w-5 h-5 animate-spin" />
+                    <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                   ) : (
-                    <Lock className="w-5 h-5" />
+                    <Lock className="w-5 h-5 shrink-0" aria-hidden="true" />
                   )}
-                  <span>
+                  <span className="text-center">
                     {submitting
                       ? 'Procesando transacción...'
                       : `Confirmar pedido · ${formatCOP(calculation.total)}`}
@@ -576,7 +603,7 @@ export function CheckoutView({
         </div>
 
         {/* Columna derecha: Resumen financiero */}
-        <aside className="lg:col-span-4 bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-4 lg:sticky lg:top-24">
+        <aside className="lg:col-span-4 bg-white border border-[#E2E8F0] rounded-2xl p-5 sm:p-6 space-y-4 lg:sticky lg:top-24 min-w-0">
           <h2 className="text-base font-bold text-[#0F172A]">
             Resumen de la orden
           </h2>

@@ -1,5 +1,6 @@
 package com.mercadotrust.backend.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.time.OffsetDateTime;
 
@@ -20,6 +21,7 @@ public class Usuario {
     @Column(nullable = false, unique = true)
     private String correo;
 
+    @JsonIgnore
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 

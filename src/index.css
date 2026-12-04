@@ -64,6 +64,11 @@
     background-color: var(--color-canvas-mist);
     color: var(--color-slate-ink);
     font-family: var(--font-shopify-sans);
+    overflow-wrap: break-word;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
   }
 
   ::selection {

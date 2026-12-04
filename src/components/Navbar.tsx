@@ -37,12 +37,12 @@ export function Navbar({
 
   return (
     <header className="no-print sticky top-0 z-30 bg-white border-b border-[#ebebeb] shadow-sm">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-8 h-20 flex items-center justify-between gap-6">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-8 h-16 sm:h-20 flex items-center justify-between gap-3 sm:gap-6">
         {/* Zona 1: Wordmark de marca */}
         <button
           type="button"
           onClick={() => onNavigate('storefront')}
-          className="text-xl sm:text-2xl font-black tracking-tight text-[#000000] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5433eb] rounded-lg py-1 px-1.5 hover:opacity-90 transition-opacity"
+          className="text-lg sm:text-2xl font-black tracking-tight text-[#000000] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5433eb] rounded-lg py-1 px-1.5 hover:opacity-90 transition-opacity min-h-[44px]"
         >
           Mercado Trust
         </button>
@@ -52,7 +52,7 @@ export function Navbar({
           <button
             type="button"
             onClick={() => onNavigate('storefront')}
-            className={`${linkClass(route === 'storefront')} cursor-pointer`}
+            className={`${linkClass(route === 'storefront')} cursor-pointer min-h-[44px]`}
           >
             Catálogo
           </button>
@@ -61,7 +61,7 @@ export function Navbar({
             <button
               type="button"
               onClick={() => onNavigate('admin')}
-              className={`${linkClass(route === 'admin')} cursor-pointer`}
+              className={`${linkClass(route === 'admin')} cursor-pointer min-h-[44px]`}
             >
               Panel Admin
             </button>
@@ -71,7 +71,7 @@ export function Navbar({
               onClick={() =>
                 user ? onNavigate('orders') : onOpenAuth('login')
               }
-              className={`${linkClass(route === 'orders' || route === 'receipt')} cursor-pointer`}
+              className={`${linkClass(route === 'orders' || route === 'receipt')} cursor-pointer min-h-[44px]`}
             >
               Mis pedidos
             </button>
@@ -82,14 +82,14 @@ export function Navbar({
               <button
                 type="button"
                 onClick={() => onNavigate('profile')}
-                className={`${linkClass(route === 'profile')} cursor-pointer`}
+                className={`${linkClass(route === 'profile')} cursor-pointer min-h-[44px]`}
               >
                 Mi perfil
               </button>
               <button
                 type="button"
                 onClick={onLogout}
-                className="text-[15px] font-semibold text-[#BA1A1A] hover:bg-red-50 whitespace-nowrap shrink-0 transition-colors px-3.5 py-2 rounded-xl cursor-pointer"
+                className="text-[15px] font-semibold text-[#BA1A1A] hover:bg-red-50 whitespace-nowrap shrink-0 transition-colors px-3.5 py-2 rounded-xl cursor-pointer min-h-[44px]"
               >
                 Cerrar sesión
               </button>
@@ -115,14 +115,14 @@ export function Navbar({
         </nav>
 
         {/* Zona 3: Acción principal (Carrito destacado y ergonómico) */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <button
             type="button"
             onClick={onOpenCart}
             aria-label={`Ver carrito de compras con ${cartCount} productos`}
-            className="inline-flex items-center gap-2.5 h-12 px-5 sm:px-6 rounded-xl bg-[#5433eb] hover:bg-[#4524db] text-white text-[15px] sm:text-base font-bold whitespace-nowrap shrink-0 transition-all shadow-md hover:shadow-lg active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5433eb] focus-visible:ring-offset-2"
+            className="inline-flex items-center gap-2 sm:gap-2.5 h-11 sm:h-12 px-3.5 sm:px-6 rounded-xl bg-[#5433eb] hover:bg-[#4524db] text-white text-sm sm:text-base font-bold whitespace-nowrap shrink-0 transition-all shadow-md hover:shadow-lg active:scale-[0.98] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5433eb] focus-visible:ring-offset-2"
           >
-            <ShoppingBag className="w-5 h-5 shrink-0" strokeWidth={2.2} />
+            <ShoppingBag className="w-5 h-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
             <span>Carrito</span>
             <span className="inline-flex items-center justify-center min-w-[24px] h-6 px-1.5 rounded-full bg-white text-[#5433eb] font-extrabold text-xs shadow-sm tabular-nums">
               {cartCount}
@@ -132,11 +132,14 @@ export function Navbar({
       </div>
 
       {/* Navegación móvil con botones táctiles cómodos */}
-      <div className="md:hidden border-t border-[#ebebeb] px-4 py-2.5 flex items-center justify-between gap-2 overflow-x-auto bg-[#f2f4f5]">
+      <nav
+        aria-label="Navegación móvil"
+        className="md:hidden border-t border-[#ebebeb] px-3 py-2 flex items-center gap-2 overflow-x-auto bg-[#f2f4f5]"
+      >
         <button
           type="button"
           onClick={() => onNavigate('storefront')}
-          className={`h-10 px-3.5 rounded-lg text-sm font-bold whitespace-nowrap shrink-0 transition-colors ${
+          className={`min-h-[44px] px-3.5 rounded-lg text-sm font-bold whitespace-nowrap shrink-0 transition-colors ${
             route === 'storefront' ? 'bg-[#5433eb] text-white' : 'text-[#787574] hover:text-[#000000]'
           }`}
         >
@@ -146,7 +149,7 @@ export function Navbar({
           <button
             type="button"
             onClick={() => onNavigate('admin')}
-            className={`h-10 px-3.5 rounded-lg text-sm font-bold whitespace-nowrap shrink-0 transition-colors ${
+            className={`min-h-[44px] px-3.5 rounded-lg text-sm font-bold whitespace-nowrap shrink-0 transition-colors ${
               route === 'admin' ? 'bg-[#5433eb] text-white' : 'text-[#787574] hover:text-[#000000]'
             }`}
           >
@@ -156,7 +159,7 @@ export function Navbar({
           <button
             type="button"
             onClick={() => (user ? onNavigate('orders') : onOpenAuth('login'))}
-            className={`h-10 px-3.5 rounded-lg text-sm font-bold whitespace-nowrap shrink-0 transition-colors ${
+            className={`min-h-[44px] px-3.5 rounded-lg text-sm font-bold whitespace-nowrap shrink-0 transition-colors ${
               route === 'orders' || route === 'receipt' ? 'bg-[#5433eb] text-white' : 'text-[#787574] hover:text-[#000000]'
             }`}
           >
@@ -168,7 +171,7 @@ export function Navbar({
             <button
               type="button"
               onClick={() => onNavigate('profile')}
-              className={`h-10 px-3.5 rounded-lg text-sm font-bold whitespace-nowrap shrink-0 transition-colors ${
+              className={`min-h-[44px] px-3.5 rounded-lg text-sm font-bold whitespace-nowrap shrink-0 transition-colors ${
                 route === 'profile' ? 'bg-[#5433eb] text-white' : 'text-[#787574] hover:text-[#000000]'
               }`}
             >
@@ -177,30 +180,30 @@ export function Navbar({
             <button
               type="button"
               onClick={onLogout}
-              className="h-10 px-3.5 rounded-lg text-sm font-bold text-[#BA1A1A] hover:bg-red-50 whitespace-nowrap shrink-0 transition-colors"
+              className="min-h-[44px] px-3.5 rounded-lg text-sm font-bold text-[#BA1A1A] hover:bg-red-50 whitespace-nowrap shrink-0 transition-colors"
             >
               Salir
             </button>
           </>
         ) : (
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 ml-auto">
             <button
               type="button"
               onClick={() => onOpenAuth('login')}
-              className="h-10 px-3.5 rounded-lg text-sm font-bold text-[#5433eb] bg-white border border-[#ebebeb] whitespace-nowrap shrink-0"
+              className="min-h-[44px] px-3.5 rounded-lg text-sm font-bold text-[#5433eb] bg-white border border-[#ebebeb] whitespace-nowrap shrink-0"
             >
               Ingresar
             </button>
             <button
               type="button"
               onClick={() => onOpenAuth('register')}
-              className="h-10 px-3.5 rounded-lg text-sm font-bold text-white bg-[#5433eb] whitespace-nowrap shrink-0 shadow-xs"
+              className="min-h-[44px] px-3.5 rounded-lg text-sm font-bold text-white bg-[#5433eb] whitespace-nowrap shrink-0 shadow-xs"
             >
               Registrarse
             </button>
           </div>
         )}
-      </div>
+      </nav>
     </header>
   );
 }

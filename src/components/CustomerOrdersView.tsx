@@ -146,16 +146,17 @@ export function CustomerOrdersView({
       ) : (
         <div className="space-y-4">
           {orders.map((order) => {
-            const meta = ORDER_STATUS_META[order.estado];
+            const meta = ORDER_STATUS_META[order.estado] ?? ORDER_STATUS_META.PENDIENTE;
+            const paymentLabel = PAYMENT_METHOD_LABELS[order.metodoPago] ?? order.metodoPago;
             const canCancel = order.estado === 'PENDIENTE';
             return (
               <article
                 key={order.id}
-                className="bg-white border border-[#E2E8F0] rounded-xl p-5 sm:p-6 space-y-4"
+                className="bg-white border border-[#E2E8F0] rounded-xl p-4 sm:p-6 space-y-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                       <span className="font-mono text-sm font-bold text-[#0F172A]">
                         {order.codigoOrden}
                       </span>
@@ -167,7 +168,7 @@ export function CustomerOrdersView({
                     </div>
                     <p className="text-xs text-[#64748B]">
                       {formatDateTimeCO(order.fechaPedido)} ·{' '}
-                      {PAYMENT_METHOD_LABELS[order.metodoPago]}
+                      {paymentLabel}
                     </p>
                   </div>
 

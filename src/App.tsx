@@ -9,7 +9,12 @@ import { Navbar, type ActiveRoute } from './components/Navbar';
 import { ProfileView } from './components/ProfileView';
 import { ReceiptView } from './components/ReceiptView';
 import { StorefrontView } from './components/StorefrontView';
-import { api, getStoredToken, setStoredToken } from './lib/api';
+import {
+  api,
+  getStoredToken,
+  setOnUnauthorized,
+  setStoredToken,
+} from './lib/api';
 import type {
   CartCalculation,
   CartItem,
@@ -73,6 +78,21 @@ export default function App() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  // Global 401 session expiration handler
+  useEffect(() => {
+    setOnUnauthorized(() => {
+      setUser(null);
+      setActiveOrder(null);
+      setRoute((current) =>
+        current === 'admin' || current === 'orders' || current === 'profile' || current === 'receipt'
+          ? 'storefront'
+          : current
+      );
+      showToast('warning', 'Tu sesión expiró. Por favor inicia sesión nuevamente.');
+    });
+    return () => setOnUnauthorized(null);
+  }, [showToast]);
+
   // Restore session if JWT exists
   useEffect(() => {
     const token = getStoredToken();
@@ -92,7 +112,7 @@ export default function App() {
       const res = await api.getPublicCategories();
       setCategories(res.categorias);
     } catch {
-      // ignore
+      // handled gracefully in catalog view
     }
   }, []);
 
@@ -107,11 +127,11 @@ export default function App() {
       });
       setProducts(res.productos);
     } catch {
-      // ignore
+      showToast('warning', 'No se pudo conectar con el servidor del catálogo.');
     } finally {
       setLoadingCatalog(false);
     }
-  }, [searchQuery, selectedCategoryId, sortBy]);
+  }, [searchQuery, selectedCategoryId, sortBy, showToast]);
 
   useEffect(() => {
     loadCategories();
@@ -145,7 +165,7 @@ export default function App() {
       const calc = await api.calculateCart(items);
       setCartCalc(calc);
     } catch {
-      // ignore
+      // keep previous calculation if offline momentarily
     } finally {
       setLoadingCart(false);
     }
@@ -272,7 +292,7 @@ export default function App() {
   const totalCartUnits = cart.reduce((acc, item) => acc + item.cantidad, 0);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f2f4f5] text-[#332f2d]">
+    <div className="min-h-dvh flex flex-col bg-[#f2f4f5] text-[#332f2d]">
       <Navbar
         route={route}
         user={user}
@@ -287,30 +307,31 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className={`no-print fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl border shadow-lg flex items-center gap-2.5 text-sm font-semibold ${
+          aria-live="polite"
+          className={`no-print fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 z-50 sm:max-w-sm px-4 py-3 rounded-xl border shadow-lg flex items-center gap-2.5 text-sm font-semibold ${
             toast.type === 'success'
               ? 'bg-[#0F172A] text-white border-[#1E293B]'
               : 'bg-[#FEF3C7] text-[#92400E] border-[#FDE68A]'
           }`}
         >
           {toast.type === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-[#68DBA9] shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-[#68DBA9] shrink-0" aria-hidden="true" />
           ) : (
-            <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0" />
+            <AlertTriangle className="w-4 h-4 text-[#D97706] shrink-0" aria-hidden="true" />
           )}
-          <span className="flex-1">{toast.message}</span>
+          <span className="flex-1 min-w-0">{toast.message}</span>
           <button
             type="button"
             onClick={() => setToast(null)}
             aria-label="Cerrar aviso"
-            className="opacity-70 hover:opacity-100 cursor-pointer"
+            className="min-w-[36px] min-h-[36px] flex items-center justify-center opacity-70 hover:opacity-100 cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       )}
 
-      <div className="flex-1">
+      <div className="flex-1 min-w-0">
         {route === 'storefront' && (
           <StorefrontView
             products={products}
@@ -382,7 +403,7 @@ export default function App() {
       </div>
 
       <footer className="no-print border-t border-[#ebebeb] bg-white mt-14">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#787574]">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#787574] text-center sm:text-left">
           <span>
             © {new Date().getFullYear()} Mercado Trust · Comercio Local Transaccional en Colombia
           </span>
