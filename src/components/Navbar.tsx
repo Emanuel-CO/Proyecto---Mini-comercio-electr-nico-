@@ -32,7 +32,7 @@ export function Navbar({
     `text-[15px] font-semibold whitespace-nowrap shrink-0 transition-all px-3.5 py-2 rounded-xl ${
       active
         ? 'text-[#5433eb] bg-[#5433eb]/10 font-bold'
-        : 'text-[#787574] hover:text-[#000000] hover:bg-slate-100'
+        : 'text-[#475569] hover:text-[#000000] hover:bg-slate-100'
     }`;
 
   return (

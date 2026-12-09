@@ -101,7 +101,7 @@ export function StorefrontView({
       <section className="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden">
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
           <div className="lg:col-span-6 p-5 sm:p-10 lg:p-12 flex flex-col justify-center">
-            <p className="text-xs font-semibold tracking-wide text-[#059669] mb-3">
+            <p className="text-xs font-semibold tracking-wide text-[#047857] mb-3">
               Comercio local verificado · Neiva y envíos nacionales
             </p>
             <h1 className="text-[clamp(1.65rem,3.4vw,2.75rem)] font-extrabold text-[#0F172A] leading-[1.14] tracking-[-0.02em] text-balance mb-4">
