@@ -93,7 +93,7 @@ public class DataSeeder implements CommandLineRunner {
                 buildProduct(cuero, "MAR-MOC-008", "Mochila Tote Tejido Artesanal",
                         "Tejido geométrico de alta resistencia en algodón natural y fibras teñidas con asas en cuero curtido vegetal y bolsillo interno.",
                         "158000", 16,
-                        "https://images.unsplash.com/photo-1597484661643-2f5fef640dd1?auto=format&fit=crop&w=600&q=80"),
+                        "https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=600&q=80"),
                 buildProduct(tech, "TEC-TEC-009", "Teclado Mecánico Compacto Inalámbrico",
                         "Switches táctiles silenciosos, retroiluminación cálida ajustable y conexión multipunto Bluetooth 5.1 / USB-C.",
                         "245000", 12,
