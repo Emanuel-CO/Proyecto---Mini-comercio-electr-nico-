@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 
 @Component
 public class DataSeeder implements CommandLineRunner {
@@ -58,56 +59,66 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     private void seedCatalog() {
-        if (productoRepository.count() > 0) {
-            return;
-        }
-
         Categoria cafe = getOrCreateCategory("Café y Despensa", "Café de origen especial del Huila y productos artesanales seleccionados.");
         Categoria tech = getOrCreateCategory("Tecnología", "Audio inalámbrico, iluminación de escritorio y accesorios funcionales.");
         Categoria cuero = getOrCreateCategory("Marroquinería", "Piezas en cuero legítimo colombiano y mochilas tejidas a mano.");
         Categoria hogar = getOrCreateCategory("Hogar y Diseño", "Termos térmicos, lámparas arquitectónicas y artículos cotidianos.");
         Categoria cuidado = getOrCreateCategory("Cuidado Personal", "Fórmulas botánicas y bienestar diario sin parabenos.");
 
-        List<Producto> productos = List.of(
+        List<Producto> semillas = List.of(
                 buildProduct(cafe, "CAF-HUI-250", "Café Especial Origen Huila 250g",
                         "Grano Arábica lavado cultivado a 1.750 msnm en Pitalito, Huila. Notas a panela, chocolate oscuro y cítricos balanceados.",
                         "38000", 24,
-                        "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=800&q=80"),
+                        "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?auto=format&fit=crop&w=600&q=80"),
                 buildProduct(tech, "TEC-AUD-001", "Audífonos Studio ANC Slate",
                         "Cancelación activa de ruido híbrida, 40 horas de batería continua, carga rápida USB-C y almohadillas en cuero sintético suave.",
                         "289000", 15,
-                        "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80"),
+                        "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80"),
                 buildProduct(cuero, "MAR-BIL-012", "Billetera Cuero Legítimo Coñac",
                         "Cosida a mano en cuero plena flor colombiano con protección RFID integrada, 6 ranuras para tarjetas y compartimento doble.",
                         "115000", 18,
-                        "https://images.unsplash.com/photo-1627123424574-724758594e93?auto=format&fit=crop&w=800&q=80"),
+                        "https://images.unsplash.com/photo-1627123424574-724758594e93?auto=format&fit=crop&w=600&q=80"),
                 buildProduct(hogar, "HOG-TER-750", "Termo Acero Térmico Esmeralda 750ml",
                         "Doble pared en acero inoxidable 18/8 libre de BPA. Mantiene bebidas frías por 24 horas y calientes por 12 horas.",
                         "68000", 30,
-                        "https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=800&q=80"),
+                        "https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=600&q=80"),
                 buildProduct(hogar, "HOG-LAM-004", "Lámpara Arquitectónica Roble & Aluminio",
                         "Brazo articulado en aluminio cepillado con base sólida en roble natural. Tres temperaturas de color regulables con control táctil.",
                         "195000", 14,
-                        "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=800&q=80"),
+                        "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=600&q=80"),
                 buildProduct(cuidado, "CUI-KIT-002", "Kit Hidratación Botánica Facial",
                         "Sérum concentrado con vitamina C y ácido hialurónico en frasco ámbar de 30ml acompañado de crema hidratante de caléndula 50ml.",
                         "124000", 22,
-                        "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=800&q=80"),
+                        "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=600&q=80"),
                 buildProduct(cuero, "MAR-MOC-008", "Mochila Tote Tejido Artesanal",
                         "Tejido geométrico de alta resistencia en algodón natural y fibras teñidas con asas en cuero curtido vegetal y bolsillo interno.",
                         "158000", 16,
-                        "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=800&q=80"),
+                        "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?auto=format&fit=crop&w=600&q=80"),
                 buildProduct(tech, "TEC-TEC-009", "Teclado Mecánico Compacto Inalámbrico",
                         "Switches táctiles silenciosos, retroiluminación cálida ajustable y conexión multipunto Bluetooth 5.1 / USB-C.",
                         "245000", 12,
-                        "https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=800&q=80"),
+                        "https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=600&q=80"),
                 buildProduct(cafe, "CAF-PAN-500", "Miel Orgánica de Bosque Altoandino 500g",
                         "Miel pura multifloral cosechada de forma sostenible en el sur del Huila, sin aditivos ni procesos térmicos.",
                         "32000", 28,
-                        "https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=800&q=80")
+                        "https://images.unsplash.com/photo-1587049352851-8d4e89133924?auto=format&fit=crop&w=600&q=80")
         );
 
-        productoRepository.saveAll(productos);
+        List<Producto> existentes = productoRepository.findAll();
+        for (Producto semilla : semillas) {
+            Optional<Producto> match = existentes.stream()
+                    .filter(p -> p.getNombre() != null && p.getNombre().equalsIgnoreCase(semilla.getNombre()))
+                    .findFirst();
+
+            if (match.isPresent()) {
+                Producto existente = match.get();
+                existente.setImagenUrl(semilla.getImagenUrl());
+                existente.setDescripcion(semilla.getDescripcion());
+                productoRepository.save(existente);
+            } else {
+                productoRepository.save(semilla);
+            }
+        }
     }
 
     private Categoria getOrCreateCategory(String nombre, String descripcion) {
