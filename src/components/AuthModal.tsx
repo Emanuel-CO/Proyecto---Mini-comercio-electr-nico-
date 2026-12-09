@@ -265,10 +265,10 @@ export function AuthPanel({
                 <KeyRound className="w-4 h-4" aria-hidden="true" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-[#0F172A]">
+                <h2 className="text-base font-bold text-[#0F172A]">
                   Recuperar contraseña
-                </h3>
-                <p className="text-xs text-[#64748B]">
+                </h2>
+                <p className="text-xs text-[#475569]">
                   {mode === 'forgot-step1'
                     ? 'Paso 1 de 2 · Ingresa tu correo registrado'
                     : 'Paso 2 de 2 · Ingresa el código y tu nueva contraseña'}
@@ -414,7 +414,7 @@ export function AuthPanel({
             className={`min-h-[44px] py-2 text-sm font-bold rounded-lg transition-all cursor-pointer ${
               mode === 'login'
                 ? 'bg-white text-[#5433eb] shadow-sm border border-[#ebebeb]'
-                : 'text-[#787574] hover:text-[#000000]'
+                : 'text-[#475569] hover:text-[#000000]'
             }`}
           >
             Iniciar sesión
@@ -429,7 +429,7 @@ export function AuthPanel({
             className={`min-h-[44px] py-2 text-sm font-bold rounded-lg transition-all cursor-pointer ${
               mode === 'register'
                 ? 'bg-white text-[#5433eb] shadow-sm border border-[#ebebeb]'
-                : 'text-[#787574] hover:text-[#000000]'
+                : 'text-[#475569] hover:text-[#000000]'
             }`}
           >
             Registrarme
@@ -635,8 +635,8 @@ export function AuthPanel({
 
         {/* Acceso rápido de prueba para sustentación */}
         <div className="mt-5 pt-4 border-t border-[#E2E8F0]">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-[#64748B] mb-2.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#059669]" aria-hidden="true" />
+          <div className="flex items-center gap-1.5 text-xs font-medium text-[#475569] mb-2.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#047857]" aria-hidden="true" />
             <span>Cuentas de demostración rápida</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -648,7 +648,7 @@ export function AuthPanel({
               <span className="block text-xs font-semibold text-[#0F172A]">
                 Cliente Demo
               </span>
-              <span className="block text-[11px] text-[#64748B] truncate">
+              <span className="block text-[11px] text-[#475569] truncate">
                 camila.rojas@correo.co
               </span>
             </button>
@@ -660,7 +660,7 @@ export function AuthPanel({
               <span className="block text-xs font-semibold text-[#0F172A]">
                 Administrador
               </span>
-              <span className="block text-[11px] text-[#64748B] truncate">
+              <span className="block text-[11px] text-[#475569] truncate">
                 admin@mercadotrust.co
               </span>
             </button>

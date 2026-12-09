@@ -345,14 +345,14 @@ export default function App() {
         <main className="flex-1 flex flex-col items-center justify-center px-4 py-8 sm:py-12">
           <div className="w-full max-w-md space-y-6">
             <div className="text-center space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#ebebeb] text-xs font-semibold text-[#059669] shadow-xs">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#ebebeb] text-xs font-semibold text-[#047857] shadow-xs">
                 <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Comercio Local Verificado en Colombia</span>
               </div>
               <h1 className="text-3xl font-black tracking-tight text-[#000000]">
                 Mercado Trust
               </h1>
-              <p className="text-sm text-[#64748B]">
+              <p className="text-sm text-[#475569]">
                 Inicia sesión o crea una cuenta para explorar el catálogo y realizar tus compras.
               </p>
             </div>
@@ -367,7 +367,7 @@ export default function App() {
           </div>
         </main>
         <footer className="border-t border-[#ebebeb] bg-white">
-          <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#787574] text-center sm:text-left">
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#475569] text-center sm:text-left">
             <span>© {new Date().getFullYear()} Mercado Trust · Comercio Local Transaccional en Colombia</span>
             <span>Precios en Pesos Colombianos (COP) · Ley 1581 de 2012</span>
           </div>
@@ -463,7 +463,7 @@ export default function App() {
       </div>
 
       <footer className="no-print border-t border-[#ebebeb] bg-white mt-14">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#787574] text-center sm:text-left">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#475569] text-center sm:text-left">
           <span>
             © {new Date().getFullYear()} Mercado Trust · Comercio Local Transaccional en Colombia
           </span>
